@@ -338,6 +338,8 @@ nginx_sitio() {
         no)    e=(-e 's/^#@HTTP@//' -e '/^#@ADMIN@/d' -e '/^#@TODO@/d' -e '/^#@SSL>/,/^#@SSL</d') ;;
         *) return 1 ;;
     esac
+    # v5.5 · administración solo desde la red local salvo ADMIN_SOLO_LAN=no
+    if [ "${ADMIN_SOLO_LAN:-yes}" = no ]; then e+=(-e '/^#@LAN@/d'); else e+=(-e 's/^#@LAN@//'); fi
     # v4.5 · cliente web de Meshtastic en :8443 (solo admin) si MESH_WEB=yes
     if [ "${MESH_WEB:-yes}" = yes ]; then e+=(-e 's/^#@MW@//'); else e+=(-e '/^#@MW@/d'); fi
     if [ "${MESH_WEB:-yes}" = yes ] && [ "${MESH433_WEB:-no}" = yes ]; then

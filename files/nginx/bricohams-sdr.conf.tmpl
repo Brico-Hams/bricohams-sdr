@@ -23,12 +23,25 @@ map $request_method $bh_login_key {
 limit_req_zone $bh_login_key zone=bh_login_post:10m rate=12r/m;
 limit_req_zone $binary_remote_addr zone=bh_oyentes:10m rate=5r/m;
 limit_req_zone $binary_remote_addr zone=bh_visitas:10m rate=30r/m;
+#@LAN@# v5.5 · ADMIN_SOLO_LAN=yes: login, ajustes, clientes, baneos… solo desde la red local (o una VPN con
+#@LAN@# direcciones privadas/CGNAT, p. ej. Tailscale 100.64.0.0/10). La opción de OpenWebRX+ «allow_remote_config»
+#@LAN@# no sirve detrás de nginx: OpenWebRX+ ve todas las conexiones como 127.0.0.1.
+#@LAN@geo $bh_red_local {
+#@LAN@    default 0;
+#@LAN@    127.0.0.0/8 1; 10.0.0.0/8 1; 172.16.0.0/12 1; 192.168.0.0/16 1; 100.64.0.0/10 1;
+#@LAN@    ::1/128 1; fc00::/7 1; fe80::/10 1;
+#@LAN@}
+#@LAN@map "$bh_red_local:$uri" $bh_admin_fuera {
+#@LAN@    default 0;
+#@LAN@    "~^0:/(login|logout|pwchange|settings|imageupload|clients|services|ban|unban|broadcast|files/delete)(/|$)" 1;
+#@LAN@}
 
 server {
     listen 80;
     listen [::]:80;
     server_name __DOMINIO__ _;
     server_tokens off;
+#@LAN@    if ($bh_admin_fuera) { return 403; }
     location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
 #@ADMIN@    # páginas de administración (rutas de OpenWebRX+ con AuthorizationMixin): siempre HTTPS
 #@ADMIN@    location ~ ^/(login|logout|pwchange|settings|imageupload|clients|services|ban|unban|broadcast|files/delete)(/|$) {
@@ -44,6 +57,7 @@ server {
     listen [::]:443 ssl http2;
     server_name __DOMINIO__ _;
     server_tokens off;
+#@LAN@    if ($bh_admin_fuera) { return 403; }
     ssl_certificate     __CERT__;
     ssl_certificate_key __KEY__;
     ssl_protocols TLSv1.2 TLSv1.3;
