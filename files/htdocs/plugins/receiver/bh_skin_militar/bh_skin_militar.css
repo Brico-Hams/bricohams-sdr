@@ -94,11 +94,10 @@ body.theme-bh-militar #bh-militar-panel {
     box-shadow: 0 4px 10px rgba(0, 0, 0, .6), inset 0 0 0 4px #2f3428;
 }
 #bh-militar-panel .mil-scale {
-    position: absolute; inset: 21%; border-radius: 50%;
-    background: repeating-conic-gradient(var(--mil-ink) 0 .8deg, transparent .8deg 9deg);
-    -webkit-mask: radial-gradient(circle, transparent 82%, #000 83%);
-            mask: radial-gradient(circle, transparent 82%, #000 83%);
-    transform: scale(1.46);
+    position: absolute; inset: 0; border-radius: 50%;
+    background: repeating-conic-gradient(var(--mil-ink) 0 1deg, transparent 1deg 10deg);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 60%, #000 60% 74%, transparent 74%);
+            mask: radial-gradient(circle closest-side, transparent 60%, #000 60% 74%, transparent 74%);
 }
 #bh-militar-panel .mil-window {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;

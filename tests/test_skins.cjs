@@ -241,6 +241,21 @@ function cargar(nombre, e) {
     assert.ok(/#openwebrx-section-modes/.test(css), 'modes section integrated (MODE menu)');
 }
 
+// ---- deferred review minors ----
+{
+    const L = cargar('bh_skin_bricofx', entorno())._logic;
+    assert.equal(L.nrFor(1), true, 'turning FUNC clockwise on NR switches it on');
+    assert.equal(L.nrFor(-2), false, 'anticlockwise switches it off');
+    for (const n of ['bh_skin_bricofx', 'bh_skin_militar']) {
+        const js = src(n);
+        assert.ok(/aria-valuemin/.test(js) && /aria-valuemax/.test(js) && /aria-valuenow/.test(js),
+            n + ': volume/squelch sliders expose aria-valuemin/max/now');
+        assert.ok(/aria-valuetext/.test(js), n + ': endless tuning control exposes the frequency as aria-valuetext');
+    }
+    assert.ok(/_nextMode = function[\s\S]{0,400}:visible/.test(src('bh_skin_militar')),
+        'Military MODE knob skips hidden modes like Brico-FX');
+}
+
 // ---- the skins must not hide the rest of the receiver panel (profiles/bookmarks, plugin buttons, sections) ----
 for (const n of ['bh_skin_bricofx', 'bh_skin_militar']) {
     const css = fs.readFileSync(path.join(DIR, n, n + '.css'), 'utf8');

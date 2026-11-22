@@ -137,34 +137,34 @@ Plugins.bricohams.init = function () {
 };
 
 // v5.6 · receiver skins (independent plugins bh_skin_bricofx / bh_skin_militar)
-var BH_SKINS = [['bh-bricofx', 'Brico-FX'], ['bh-militar', 'Militar'], ['rig', 'Rig'], ['default', 'Original']];
+Plugins.bricohams._skins = [['bh-bricofx', 'Brico-FX'], ['bh-militar', 'Militar'], ['rig', 'Rig'], ['default', 'Original']];
 
-function bhTemas() {
+Plugins.bricohams._temas = function () {
     var lb = document.getElementById('openwebrx-themes-listbox');
     return lb ? Array.prototype.map.call(lb.options, function (o) { return o.value; }) : [];
-}
+};
 
 // everyone gets the station's default style once (bricohams_config.skin_defecto, Rig if unset);
 // the flag bh_skin_default remembers which default was applied, so changing it applies the new one once
 Plugins.bricohams.skinPorDefecto = function () {
     var defecto = ((window.bricohams_config || {}).skin_defecto) || 'rig';
-    if (bhTemas().indexOf(defecto) < 0 || typeof UI === 'undefined' || !UI.setTheme) return;
+    if (Plugins.bricohams._temas().indexOf(defecto) < 0 || typeof UI === 'undefined' || !UI.setTheme) return;
     var hecho = null;
     try { hecho = localStorage.getItem('bh_skin_default'); } catch (e) { /* blocked storage */ }
     if (hecho === defecto) return;
-    UI.setTheme(defecto);
+    try { UI.setTheme(defecto); } catch (e) { console.debug('setTheme', e); }
     try { localStorage.setItem('bh_skin_default', defecto); } catch (e) { /* blocked storage */ }
 };
 
 // visible style selector in the BricoHams section, kept in sync with OpenWebRX+'s theme listbox
 Plugins.bricohams.skinSelector = function (caja) {
     if (!caja || document.getElementById('bricohams-skin')) return;
-    var hay = bhTemas();
+    var hay = Plugins.bricohams._temas();
     var sel = document.createElement('select');
     sel.id = 'bricohams-skin';
     sel.setAttribute('aria-label', 'Estilo del receptor');
     sel.setAttribute('title', 'Estilo del receptor');
-    BH_SKINS.forEach(function (s) {
+    Plugins.bricohams._skins.forEach(function (s) {
         if (hay.indexOf(s[0]) < 0 && s[0] !== 'default') return;
         var o = document.createElement('option');
         o.value = s[0];
@@ -172,11 +172,23 @@ Plugins.bricohams.skinSelector = function (caja) {
         sel.appendChild(o);
     });
     var actual = function () { return (typeof UI !== 'undefined' && UI.theme) || 'default'; };
+    // a theme missing from the options would leave the select blank: add it, labelled like the stock listbox
+    var asegurar = function () {
+        var t = actual();
+        if (Array.prototype.some.call(sel.options || sel.children, function (o) { return o.value === t; })) return;
+        var lb = document.getElementById('openwebrx-themes-listbox');
+        var src = lb && Array.prototype.filter.call(lb.options, function (o) { return o.value === t; })[0];
+        var o = document.createElement('option');
+        o.value = t;
+        o.textContent = (src && src.textContent) || t;
+        sel.appendChild(o);
+    };
+    asegurar();
     sel.value = actual();
     sel.addEventListener('change', function () { if (typeof UI !== 'undefined' && UI.setTheme) UI.setTheme(sel.value); });
     // UI.setTheme also runs from the stock listbox and from skinPorDefecto: follow the body class
     if (typeof MutationObserver === 'function' && document.body) {
-        new MutationObserver(function () { if (sel.value !== actual()) sel.value = actual(); })
+        new MutationObserver(function () { asegurar(); if (sel.value !== actual()) sel.value = actual(); })
             .observe(document.body, { attributes: true, attributeFilter: ['class'] });
     }
     caja.appendChild(sel);

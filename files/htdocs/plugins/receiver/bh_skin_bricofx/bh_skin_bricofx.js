@@ -52,6 +52,8 @@ Plugins.bh_skin_bricofx = Plugins.bh_skin_bricofx || {};
             var n = deltaDeg / (detentDeg || 15);
             return n < 0 ? Math.ceil(n) : Math.floor(n);
         },
+        // FUNC clockwise = NR on, anticlockwise = off
+        nrFor: function (n) { return n > 0; },
         clamp: function (v, lo, hi) { return Math.min(hi, Math.max(lo, v)); },
         orDefault: function (v, d) { return (v === null || v === undefined || isNaN(v)) ? d : v; },
         // QMB: long press (≥ 600 ms) or Shift stores, a tap / Enter recalls
@@ -239,6 +241,7 @@ Plugins.bh_skin_bricofx = Plugins.bh_skin_bricofx || {};
             P._af = $(this).hasClass('fx-sql') ? 'sql' : 'af';
             $p.find('.fx-af').attr('aria-pressed', P._af === 'af');
             $p.find('.fx-sql').attr('aria-pressed', P._af === 'sql');
+            P._ariaKnobs($p, freq());
         });
         // top keys open menus inside the screen
         $p.on('click' + NS, '.fx-mode', function () { P._openMenu('modes'); });
@@ -303,7 +306,7 @@ Plugins.bh_skin_bricofx = Plugins.bh_skin_bricofx || {};
             lb.selectedIndex = L.clamp(lb.selectedIndex + n, 0, lb.options.length - 1);
             lb.dispatchEvent(new Event('change', { bubbles: true }));
         } else if (P._fn === 'nr') {
-            try { UI.toggleNR(); } catch (e) {}
+            try { UI.toggleNR(L.nrFor(n)); } catch (e) {}
         } else {
             var d = UI.getDemodulator && UI.getDemodulator();
             var bp = d && d.getBandpass();
@@ -514,6 +517,18 @@ Plugins.bh_skin_bricofx = Plugins.bh_skin_bricofx || {};
         }
     };
 
+    // AF/SQL knob has a range; FUNC and VFO are endless so they only expose a text value
+    P._ariaKnobs = function ($p, f) {
+        var sql = P._af === 'sql';
+        $p.find('.fx-k-af').attr({
+            'aria-valuemin': sql ? -150 : 0,
+            'aria-valuemax': sql ? 0 : 150,
+            'aria-valuenow': sql ? L.orDefault(slider('.openwebrx-squelch-slider'), -150) : L.orDefault(slider('#openwebrx-panel-volume'), 0)
+        });
+        $p.find('.fx-vfo').attr('aria-valuetext', L.fmtFreq(f) + ' Hz');
+        $p.find('.fx-k-func').attr('aria-valuetext', { step: 'STEP', nr: 'NR', filter: 'FILTER' }[P._fn]);
+    };
+
     P._tick = function () {
         if (!P._panel) return;
         var $p = $(P._panel), f = freq(), u = L.sUnits(typeof smeter_level === 'number' ? smeter_level : 0, f, cfg());
@@ -524,6 +539,7 @@ Plugins.bh_skin_bricofx = Plugins.bh_skin_bricofx || {};
         $p.find('.fx-vol span').css('width', Math.round((slider('#openwebrx-panel-volume') || 0) / 150 * 100) + '%');
         var sq = slider('.openwebrx-squelch-slider');
         $p.find('.fx-busy').toggleClass('on', rawDb() > (sq === null ? -150 : sq));
+        P._ariaKnobs($p, f);
         if (P._tickViews) P._tickViews($p);
     };
 })(Plugins.bh_skin_bricofx);

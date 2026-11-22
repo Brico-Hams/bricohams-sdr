@@ -221,7 +221,8 @@ Plugins.bh_skin_militar = Plugins.bh_skin_militar || {};
     };
 
     P._nextMode = function (n) {
-        var $b = $('#openwebrx-panel-receiver .openwebrx-demodulator-button[data-modulation]');
+        var $b = $('#openwebrx-panel-receiver .openwebrx-demodulator-button[data-modulation]:visible');
+        if (!$b.length) $b = $('#openwebrx-panel-receiver .openwebrx-demodulator-button[data-modulation]');
         if (!$b.length) return;
         var i = $b.index($b.filter('.highlighted'));
         var j = ((i + (n || 1)) % $b.length + $b.length) % $b.length;
@@ -240,6 +241,10 @@ Plugins.bh_skin_militar = Plugins.bh_skin_militar || {};
         $p.find('.mil-freq').text(f ? (f / 1e6).toFixed(4) + ' MHz' : '---');
         $p.find('.mil-mode').text(modo().toUpperCase());
         var sq = slider('.openwebrx-squelch-slider');
+        $p.find('.mil-k-vol').attr({ 'aria-valuemin': 0, 'aria-valuemax': 150, 'aria-valuenow': vol });
+        $p.find('.mil-k-sql').attr({ 'aria-valuemin': -150, 'aria-valuemax': 0, 'aria-valuenow': L.orDefault(sq, -150) });
+        $p.find('.mil-k-mode').attr('aria-valuetext', modo().toUpperCase());
+        $p.find('.mil-dial').attr('aria-valuetext', $p.find('.mil-freq').text());
         $p.find('.mil-green').toggleClass('on', rawDb() > (sq === null ? -150 : sq));
         $p.find('.mil-red').toggleClass('on', P._mute);
     };

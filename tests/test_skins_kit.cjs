@@ -67,6 +67,30 @@ function entorno({ opciones = ['default', 'rig', 'bh-bricofx', 'bh-militar'], al
     assert.deepEqual(e.temas, ['bh-militar'], 'changing the configured default applies it once more');
 }
 
+// a throwing UI.setTheme does not throw out of the default nor retry on every load
+{
+    const e = entorno();
+    e.ctx.UI.setTheme = () => { throw new Error('boom'); };
+    assert.doesNotThrow(() => e.ctx.Plugins.bricohams.skinPorDefecto());
+    assert.equal(e.almacen.bh_skin_default, 'rig', 'flag stored even if setTheme failed');
+}
+// no new top-level globals from the skins code
+{
+    const e = entorno();
+    assert.equal(typeof e.ctx.BH_SKINS, 'undefined', 'BH_SKINS must not be a global');
+    assert.equal(typeof e.ctx.bhTemas, 'undefined', 'bhTemas must not be a global');
+}
+// selector never shows a blank value for a theme outside its list
+{
+    const e = entorno({ opciones: ['default', 'brown', 'rig', 'bh-bricofx', 'bh-militar'] });
+    e.ctx.UI.theme = 'brown';
+    const caja = e.nodo('div');
+    e.ctx.Plugins.bricohams.skinSelector(caja);
+    const sel = caja.children.find(c => c.tagName === 'select');
+    assert.equal(sel.value, 'brown');
+    assert.ok(sel.children.some(o => o.value === 'brown'), 'current theme added as an option');
+}
+
 // style selector
 {
     const e = entorno();
