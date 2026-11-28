@@ -1904,6 +1904,16 @@ UNIDAD
         systemctl disable --now bricohams-rak-aprs >/dev/null 2>&1 || true
         bien "RAK_ENABLE=no: iGate RAK4631 desactivado"
     fi
+    # sin RAK: mapa y chat APRS desde la web de un iGate LoRa (CA2RXU)
+    install -m 644 "$FILES/systemd/bricohams-igate-aprs.service" /etc/systemd/system/bricohams-igate-aprs.service
+    systemctl daemon-reload
+    if [ -n "${IGATE_URL:-}" ]; then
+        systemctl enable bricohams-igate-aprs >/dev/null 2>&1 || true
+        systemctl restart bricohams-igate-aprs || true
+        bien "mapa y chat APRS desde el iGate LoRa (IGATE_URL)"
+    else
+        systemctl disable --now bricohams-igate-aprs >/dev/null 2>&1 || true
+    fi
 }
 
 paso_meshtastic() {
