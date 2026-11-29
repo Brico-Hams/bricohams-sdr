@@ -1904,6 +1904,16 @@ UNIDAD
         systemctl disable --now bricohams-rak-aprs >/dev/null 2>&1 || true
         bien "RAK_ENABLE=no: iGate RAK4631 desactivado"
     fi
+    # sin RAK: mapa y chat APRS desde la web de un iGate LoRa (CA2RXU)
+    install -m 644 "$FILES/systemd/bricohams-igate-aprs.service" /etc/systemd/system/bricohams-igate-aprs.service
+    systemctl daemon-reload
+    if [ -n "${IGATE_URL:-}" ]; then
+        systemctl enable bricohams-igate-aprs >/dev/null 2>&1 || true
+        systemctl restart bricohams-igate-aprs || true
+        bien "mapa y chat APRS desde el iGate LoRa (IGATE_URL)"
+    else
+        systemctl disable --now bricohams-igate-aprs >/dev/null 2>&1 || true
+    fi
 }
 
 paso_meshtastic() {
@@ -2901,6 +2911,11 @@ EOF
     echo 'DPkg::Post-Invoke { "if [ -x /usr/local/bin/bricohams-owrx-mapflights ]; then /usr/local/bin/bricohams-owrx-mapflights -q; fi"; };' \
         >/etc/apt/apt.conf.d/99bricohams-owrx-mapflights
     /usr/local/bin/bricohams-owrx-mapflights || aviso "No he podido poner el selector map.flights en /settings/general de OpenWebRX+"
+    # oyentes fantasma: OpenWebRX+ se bloqueaba si el navegador se iba al crear el decodificador
+    install -m 755 "$FILES/bin/bricohams-owrx-oyentes" /usr/local/bin/bricohams-owrx-oyentes
+    echo 'DPkg::Post-Invoke { "if [ -x /usr/local/bin/bricohams-owrx-oyentes ]; then /usr/local/bin/bricohams-owrx-oyentes -q; fi"; };' \
+        >/etc/apt/apt.conf.d/99bricohams-owrx-oyentes
+    /usr/local/bin/bricohams-owrx-oyentes || aviso "No he podido aplicar a OpenWebRX+ el parche de oyentes fantasma"
     # v5.0 · detector/squelch CTCSS y «Subtono FM» en bookmarks, configurable desde bricohams.env
     if si "${OWRX_CTCSS_ENABLE:-yes}"; then
         # El detector usa numpy/scipy; sin ellos OpenWebRX+ sigue funcionando, pero el squelch no actúa.

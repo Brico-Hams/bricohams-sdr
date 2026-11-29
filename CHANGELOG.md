@@ -1,5 +1,13 @@
 # Historial
 
+## Sin publicar · 2026-11-29
+
+- OpenWebRX+: parche `bricohams-owrx-oyentes` contra los «oyentes fantasma». Si el navegador se iba mientras se creaba el
+  decodificador, `close()` esperaba un `dspLock` que ya tenía el mismo hilo y la plaza no se liberaba. También hace segura la
+  parada repetida o simultánea de `direwolf` (su error dejaba al oyente sin liberar e impedía cerrar OpenWebRX+) y da de baja
+  al oyente aunque falle la parada de cualquier decodificador. Se reaplica tras cada
+  apt (después hay que reiniciar `openwebrx`). `tests/test_oyentes_patch.py`.
+
 ## Sin publicar · 2026-11-03
 
 - Cabecera del receptor: la presentación (quiénes somos, BricoHams y enlace a bricohams.org) ya no se pierde al reinstalar o actualizar; se conserva el texto editado en el panel admin y se puede fijar con `OWRX_PHOTO_TITLE` / `OWRX_PHOTO_DESC` en `bricohams.env`.

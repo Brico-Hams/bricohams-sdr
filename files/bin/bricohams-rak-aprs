@@ -21,7 +21,9 @@
 #        bricohams-rak-aprs config            (lo que se le mandaría al RAK, sin claves)
 #        bricohams-rak-aprs baliza            (pide una baliza ya)
 #        bricohams-rak-aprs grabar [paquete.zip] (graba el firmware por DFU serie)
+#        bricohams-rak-aprs igate             (sin RAK: lee un iGate LoRa APRS por web, solo recibe)
 # =====================================================================
+import http.client
 import json
 import os
 import re
@@ -29,6 +31,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.request
 
 sys.path[:0] = [os.path.dirname(os.path.realpath(__file__)), '/usr/local/lib/bricohams']
 try:
@@ -423,6 +426,53 @@ def aviso_aprs(tnc2, propios, modo='propios', via='RF'):
                                                            tg.esc(tg.limpio(m['message'])))
 
 
+def paquetes_igate(url):
+    """Paquetes recibidos por un iGate LoRa APRS de CA2RXU (/received-packets.json) -> [(clave, tnc2, meta)]."""
+    if not url.lower().startswith(('http://', 'https://')):
+        raise ValueError('IGATE_URL debe ser http o https')
+    with urllib.request.urlopen(url.rstrip('/') + '/received-packets.json', timeout=10) as r:
+        cuerpo = r.read(65537)
+    if len(cuerpo) > 65536:
+        raise ValueError('respuesta del iGate demasiado grande')
+    datos = json.loads(cuerpo.decode('utf-8', 'replace'))
+    if not isinstance(datos, list):
+        raise ValueError('el iGate no devolvió una lista')
+    out = []
+    for it in datos:
+        if not isinstance(it, dict):
+            continue
+        p, t = it.get('packet'), it.get('rxTime')
+        if not isinstance(p, str) or not 1 <= len(p) <= 512 or not isinstance(t, str):
+            continue
+        meta = {k: (it.get(c) if isinstance(it.get(c), (int, float)) and not isinstance(it.get(c), bool) else None)
+                for k, c in (('rssi', 'RSSI'), ('snr', 'SNR'))}
+        out.append(((t, p), p, meta))
+    return out
+
+
+class PuenteIGate:
+    def __init__(self, mqtt, chat, mapa_activo, tg=None, propios=(), modo_tg='propios'):
+        self.mqtt, self.chat, self.mapa_activo = mqtt, chat, mapa_activo
+        self.tg, self.propios, self.modo_tg = tg, propios, modo_tg
+        self.vistos = None
+
+    def procesar(self, paquetes, ahora):
+        primera = self.vistos is None
+        nuevos = [p for p in paquetes if primera or p[0] not in self.vistos]
+        for _, tnc2, meta in nuevos:
+            if not primera:
+                if self.chat:
+                    self.chat.recibir(tnc2, ahora)
+                if self.tg:
+                    self.tg.avisar(aviso_aprs(tnc2, self.propios, self.modo_tg, 'RF 433'))
+            if self.mqtt and self.mapa_activo:
+                m = aprs_mapa(tnc2, meta)
+                if m and not self.mqtt.publicar('lora433/APRS', m):
+                    print('igate mapa: broker MQTT no disponible', flush=True)
+        self.vistos = {p[0] for p in paquetes}
+        return 0 if primera else len(nuevos)
+
+
 def mensaje_a_rf(linea, igate, oidas, ahora, recordar=1800, ruta='WIDE1-1'):
     """Mensaje de APRS-IS para una estación oída por RF hace menos de «recordar» s → paquete de terceros
     para transmitir (como aprs_is.messagesToRF del iGate original). None si no toca."""
@@ -538,6 +588,16 @@ class APRSIS:
                 self.sock.close()
         finally:
             self.sock, self.proximo_intento = None, time.time() + 30
+
+
+class APRSISLectura(APRSIS):
+    """Solo lectura: entra con passcode -1 y no transmite nada."""
+
+    def activo(self):
+        return True
+
+    def enviar(self, linea):
+        return False
 
 
 # ------------------------------------------------------------------ RAK
@@ -751,6 +811,68 @@ def servicio():
             time.sleep(5)
 
 
+def servicio_igate():
+    cargar_env()
+    url = env('IGATE_URL').strip()
+    if not url:
+        print('IGATE_URL vacío: nada que hacer', flush=True)
+        return 0
+    mqtt = None
+    mapa_activo, chat_activo = si('OWRX_MAPA_LORA', 'yes'), si('RAK_OWRX_CHAT', 'yes')
+    if not Publicador:
+        print('igate: falta bricohams_mqtt; mapa y chat no disponibles', file=sys.stderr, flush=True)
+        return 1
+    if mapa_activo or chat_activo:
+        h, _, pt = env('BRICOHAMS_MQTT', '127.0.0.1:1883').partition(':')
+        mqtt = Publicador(h, int(pt or 1883), 'bricohams-igate-aprs')
+    chat = ChatAPRS(mqtt) if mqtt and chat_activo else None
+    tg, modo_tg, propios = None, env('APRS_TELEGRAM', 'propios').strip().lower(), indicativos_propios()
+    if bricohams_telegram and modo_tg in ('propios', 'todos'):
+        tg = bricohams_telegram.Avisador(nombre='igate-aprs')
+        print('telegram: %s' % ('mensajes APRS (%s) -> Telegram' % modo_tg if tg.configurado
+                                else 'sin TELEGRAM_TOKEN/TELEGRAM_CHAT_ID'), flush=True)
+        tg = tg if tg.configurado else None
+    puente = PuenteIGate(mqtt, chat, bool(mqtt) and mapa_activo, tg, propios, modo_tg)
+    lector = None
+    filtro, call = env('IGATE_APRSIS_FILTRO').strip(), env('IGATE_LECTOR_CALLSIGN').strip()
+    if filtro:
+        if not call:
+            print('aviso: IGATE_APRSIS_FILTRO necesita IGATE_LECTOR_CALLSIGN; sin lectura de APRS-IS', flush=True)
+        elif re.search(r'[\r\n\s]', call) or re.search(r'[\r\n]', filtro):
+            print('aviso: IGATE_LECTOR_CALLSIGN o IGATE_APRSIS_FILTRO con caracteres no válidos; sin lectura de APRS-IS',
+                  flush=True)
+        else:
+            lector = APRSISLectura(env('RAK_APRSIS_SERVER', env('IGATE_APRSIS_SERVER', 'euro.aprs2.net')),
+                                   int(num('RAK_APRSIS_PORT', 14580, int)), call, '-1', filtro)
+            print('aprs-is: lectura (sin subir nada) como %s con filtro %s' % (call, filtro), flush=True)
+    cada = max(5, num('IGATE_POLL_S', 10, int))
+    print('igate: leyendo %s cada %d s' % (url, cada), flush=True)
+    proximo, t_latido, error = 0.0, time.time(), False
+    while True:
+        ahora = time.time()
+        if ahora >= proximo:
+            proximo = ahora + cada
+            try:
+                nuevos = puente.procesar(paquetes_igate(url), ahora)
+                if error:
+                    print('igate: recuperado', flush=True)
+                    error = False
+                if nuevos:
+                    print('igate: %d paquete(s) nuevo(s)' % nuevos, flush=True)
+            except (OSError, ValueError, http.client.HTTPException) as e:
+                if not error:
+                    print('igate: error leyendo %s (%s)' % (url, e), flush=True)
+                error = True
+        if lector:
+            for l in lector.lineas():
+                if chat and not l.startswith('#'):
+                    chat.recibir(l, ahora)
+        if mqtt and time.time() - t_latido > 30:
+            mqtt.latido()
+            t_latido = time.time()
+        time.sleep(1)
+
+
 def prueba():
     cargar_env()
     ser = abrir(puerto())
@@ -863,9 +985,11 @@ def main(argv):
         orden(ser, 'BH:BEACON')
         print('Baliza pedida (sale en unos segundos).')
         return 0
+    if o == 'igate':
+        return servicio_igate()
     if o == 'grabar':
         return grabar(argv[2] if len(argv) > 2 else None)
-    for linea in open(__file__, encoding='utf-8').read().splitlines()[2:22]:
+    for linea in open(__file__, encoding='utf-8').read().splitlines()[2:24]:
         print(linea.lstrip('# '))
     return 1
 
