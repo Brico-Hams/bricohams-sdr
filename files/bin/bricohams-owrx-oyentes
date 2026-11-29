@@ -2,41 +2,71 @@
 # =====================================================================
 #  bricohams-owrx-oyentes · evita los «oyentes fantasma» de OpenWebRX+
 #
-#  Si el navegador se va mientras getDsp() prepara el decodificador, el
-#  envío falla y Client.send() llama a close() en el mismo hilo, que ya
-#  tiene dspLock (no reentrante): se bloquea y el oyente nunca se libera.
-#  El parche cierra solo la conexión; el hilo del websocket termina y
-#  hace la limpieza completa en handleClose(). Igual en mp_send().
+#  1) connection.py, send()/mp_send(): si el navegador se va mientras
+#     getDsp() prepara el decodificador, close() se llama en el mismo hilo,
+#     que ya tiene dspLock (no reentrante), y se bloquea. Se cierra solo la
+#     conexión; el hilo del websocket hace la limpieza en handleClose().
+#  2) connection.py, close(): si falla la parada del decodificador, el
+#     error se registra y el oyente se da de baja igualmente.
+#  3) aprs/direwolf.py, stop(): una segunda parada (también simultánea)
+#     fallaba y dejaba al oyente y al hilo de CPU sin liberar, lo que
+#     además impedía cerrar OpenWebRX+ (systemd lo mataba a los 90 s).
 #
-#  Líneas cambiadas marcadas con  #@BH-OYENTES@ ; idempotente y reversible.
-#  Tras actualizar openwebrx lo reaplica el gancho de apt
-#  99bricohams-owrx-oyentes; hay que reiniciar openwebrx para cargarlo.
+#  Cada fichero se parchea entero o no se toca. Líneas marcadas con
+#  #@BH-OYENTES@ ; idempotente y reversible. Tras actualizar openwebrx lo
+#  reaplica el gancho de apt 99bricohams-owrx-oyentes; hay que reiniciar
+#  openwebrx para cargarlo.
 #
 #  Uso: bricohams-owrx-oyentes [-q] [--quitar]
-#  Variable (pruebas): OWRX_OYENTES_PY
+#  Variable (pruebas): OWRX_OYENTES_DIR (carpeta del paquete owrx)
 # =====================================================================
 import os
 import sys
 
-MARCA = '#@BH-OYENTES@'
-VIEJA = 'self.close(error=True)\n'
-NUEVA = 'self.conn.close(socketError=True)  ' + MARCA + '\n'
-ANCLAS = (
-    '        logger.warning("other side must have closed connection")\n        ',  # send()
-    '            self.multithreadingQueue.put(data, block=False)\n        except Full:\n            ',  # mp_send()
-)
+M = '  #@BH-OYENTES@\n'
+_CIERRA = 'self.close(error=True)\n'
+_CIERRA_BH = 'self.conn.close(socketError=True)' + M
+_SEND = '        logger.warning("other side must have closed connection")\n        '
+_MP_SEND = '            self.multithreadingQueue.put(data, block=False)\n        except Full:\n            '
+_CPU = '        CpuUsageThread.getSharedInstance().remove_client(self)\n'
+_INIT = '        self.direwolfConfig = None\n        super().__init__()\n'
+
+# fichero -> [(texto original, texto parcheado)]
+CAMBIOS = {
+    'connection.py': [
+        (_SEND + _CIERRA, _SEND + _CIERRA_BH),
+        (_MP_SEND + _CIERRA, _MP_SEND + _CIERRA_BH),
+        ('        self.stopDsp()\n' + _CPU,
+         '        try:' + M +
+         '            self.stopDsp()' + M +
+         '        except Exception:' + M +
+         '            logger.exception("error stopping the DSP; releasing the client anyway")' + M + _CPU),
+    ],
+    os.path.join('aprs', 'direwolf.py'): [
+        (_INIT, '        self.bhStopLock = threading.Lock()' + M + _INIT),
+        ('    def stop(self):\n        if self.process is not None:\n',
+         '    def stop(self):' + M +
+         '        with self.bhStopLock:' + M +
+         '            if self.direwolfConfig is not None:' + M +
+         '                self._bhStop()' + M +
+         '    def _bhStop(self):' + M +
+         '        if self.process is not None:\n'),
+    ],
+}
 
 
-def quitar(t):
-    return t.replace(NUEVA, VIEJA)
+def quitar(t, cambios):
+    for vieja, nueva in cambios:
+        t = t.replace(nueva, vieja)
+    return t
 
 
-def poner(t):
-    t = quitar(t)
-    for a in ANCLAS:
-        if t.count(a + VIEJA) != 1:
-            raise ValueError('connection.py ha cambiado: parche de oyentes NO aplicado, hay que revisarlo')
-        t = t.replace(a + VIEJA, a + NUEVA)
+def poner(t, cambios):
+    t = quitar(t, cambios)
+    for vieja, nueva in cambios:
+        if t.count(vieja) != 1:
+            raise ValueError('el código ha cambiado: parche de oyentes NO aplicado a este fichero, hay que revisarlo')
+        t = t.replace(vieja, nueva)
     return t
 
 
@@ -53,20 +83,24 @@ def escribir(r, original, nuevo):
 
 def main(a):
     callado, sacar = '-q' in a, '--quitar' in a
-    r = os.environ.get('OWRX_OYENTES_PY') or '/usr/lib/python3/dist-packages/owrx/connection.py'
-    try:
-        with open(r, encoding='utf-8', newline='') as f:
-            original = f.read()
-        nuevo = quitar(original) if sacar else poner(original)
-        compile(nuevo, r, 'exec')
-        cambiado = escribir(r, original, nuevo)
-    except (OSError, ValueError, SyntaxError) as x:
-        # also with -q: after an upgrade a lost patch must not go unnoticed
-        print('%s: %s' % (r, x), file=sys.stderr)
-        return 0 if callado else 1
-    if not callado:
-        print('%s: %s%s' % (r, 'parche quitado' if sacar else 'parche aplicado', '' if cambiado else ' (sin cambios)'))
-    return 0
+    base = os.environ.get('OWRX_OYENTES_DIR') or '/usr/lib/python3/dist-packages/owrx'
+    rc = 0
+    for nombre, cambios in CAMBIOS.items():
+        r = os.path.join(base, nombre)
+        try:
+            with open(r, encoding='utf-8', newline='') as f:
+                original = f.read()
+            nuevo = (quitar if sacar else poner)(original, cambios)
+            compile(nuevo, r, 'exec')
+            cambiado = escribir(r, original, nuevo)
+        except (OSError, ValueError, SyntaxError) as x:
+            # also with -q: after an upgrade a lost patch must not go unnoticed
+            print('%s: %s' % (r, x), file=sys.stderr)
+            rc = 1
+            continue
+        if not callado:
+            print('%s: %s%s' % (r, 'parche quitado' if sacar else 'parche aplicado', '' if cambiado else ' (sin cambios)'))
+    return 0 if callado else rc
 
 
 if __name__ == '__main__':
