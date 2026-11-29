@@ -83,6 +83,7 @@ python3 tests/test_bookmarks_io.py
 python3 tests/test_repeaterbook.py
 python3 tests/test_ctcss_patch.py
 python3 tests/test_oyentes_patch.py
+python3 tests/test_igate_web.py
 python3 tests/test_rbimport.py
 python3 tests/test_monitorizacion.py
 python3 tests/test_bloqueo_web.py
