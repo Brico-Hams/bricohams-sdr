@@ -2911,6 +2911,11 @@ EOF
     echo 'DPkg::Post-Invoke { "if [ -x /usr/local/bin/bricohams-owrx-mapflights ]; then /usr/local/bin/bricohams-owrx-mapflights -q; fi"; };' \
         >/etc/apt/apt.conf.d/99bricohams-owrx-mapflights
     /usr/local/bin/bricohams-owrx-mapflights || aviso "No he podido poner el selector map.flights en /settings/general de OpenWebRX+"
+    # oyentes fantasma: OpenWebRX+ se bloqueaba si el navegador se iba al crear el decodificador
+    install -m 755 "$FILES/bin/bricohams-owrx-oyentes" /usr/local/bin/bricohams-owrx-oyentes
+    echo 'DPkg::Post-Invoke { "if [ -x /usr/local/bin/bricohams-owrx-oyentes ]; then /usr/local/bin/bricohams-owrx-oyentes -q; fi"; };' \
+        >/etc/apt/apt.conf.d/99bricohams-owrx-oyentes
+    /usr/local/bin/bricohams-owrx-oyentes || aviso "No he podido aplicar a OpenWebRX+ el parche de oyentes fantasma"
     # v5.0 · detector/squelch CTCSS y «Subtono FM» en bookmarks, configurable desde bricohams.env
     if si "${OWRX_CTCSS_ENABLE:-yes}"; then
         # El detector usa numpy/scipy; sin ellos OpenWebRX+ sigue funcionando, pero el squelch no actúa.

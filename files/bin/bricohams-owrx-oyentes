@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+# =====================================================================
+#  bricohams-owrx-oyentes · evita los «oyentes fantasma» de OpenWebRX+
+#
+#  Si el navegador se va mientras getDsp() prepara el decodificador, el
+#  envío falla y Client.send() llama a close() en el mismo hilo, que ya
+#  tiene dspLock (no reentrante): se bloquea y el oyente nunca se libera.
+#  El parche cierra solo la conexión; el hilo del websocket termina y
+#  hace la limpieza completa en handleClose(). Igual en mp_send().
+#
+#  Líneas cambiadas marcadas con  #@BH-OYENTES@ ; idempotente y reversible.
+#  Tras actualizar openwebrx lo reaplica el gancho de apt
+#  99bricohams-owrx-oyentes; hay que reiniciar openwebrx para cargarlo.
+#
+#  Uso: bricohams-owrx-oyentes [-q] [--quitar]
+#  Variable (pruebas): OWRX_OYENTES_PY
+# =====================================================================
+import os
+import sys
+
+MARCA = '#@BH-OYENTES@'
+VIEJA = 'self.close(error=True)\n'
+NUEVA = 'self.conn.close(socketError=True)  ' + MARCA + '\n'
+ANCLAS = (
+    '        logger.warning("other side must have closed connection")\n        ',  # send()
+    '            self.multithreadingQueue.put(data, block=False)\n        except Full:\n            ',  # mp_send()
+)
+
+
+def quitar(t):
+    return t.replace(NUEVA, VIEJA)
+
+
+def poner(t):
+    t = quitar(t)
+    for a in ANCLAS:
+        if t.count(a + VIEJA) != 1:
+            raise ValueError('connection.py ha cambiado: parche de oyentes NO aplicado, hay que revisarlo')
+        t = t.replace(a + VIEJA, a + NUEVA)
+    return t
+
+
+def escribir(r, original, nuevo):
+    if nuevo == original:
+        return False
+    tmp = r + '.bricohams-tmp'
+    with open(tmp, 'w', encoding='utf-8', newline='') as f:
+        f.write(nuevo)
+    os.chmod(tmp, os.stat(r).st_mode & 0o777)
+    os.replace(tmp, r)
+    return True
+
+
+def main(a):
+    callado, sacar = '-q' in a, '--quitar' in a
+    r = os.environ.get('OWRX_OYENTES_PY') or '/usr/lib/python3/dist-packages/owrx/connection.py'
+    try:
+        with open(r, encoding='utf-8', newline='') as f:
+            original = f.read()
+        nuevo = quitar(original) if sacar else poner(original)
+        compile(nuevo, r, 'exec')
+        cambiado = escribir(r, original, nuevo)
+    except (OSError, ValueError, SyntaxError) as x:
+        # also with -q: after an upgrade a lost patch must not go unnoticed
+        print('%s: %s' % (r, x), file=sys.stderr)
+        return 0 if callado else 1
+    if not callado:
+        print('%s: %s%s' % (r, 'parche quitado' if sacar else 'parche aplicado', '' if cambiado else ' (sin cambios)'))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

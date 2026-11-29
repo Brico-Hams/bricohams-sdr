@@ -7,7 +7,7 @@ echo "== shellcheck";  shellcheck -x -S warning install.sh files/bin/bricohams-c
 echo "== bash -n";     bash -n install.sh
 bash -n files/bin/bricohams-backup-limpieza
 shellcheck -S warning files/bin/bricohams-backup-limpieza tests/test_backup_limpieza.sh
-echo "== python";      python3 -m py_compile files/bin/*.py files/bin/bricohams-ft2-decode files/bin/bricohams-locator files/bin/bricohams-rak-aprs files/bin/bricohams-dispositivos files/bin/bricohams-mesh-url files/bin/bricohams-mesh-owrx files/bin/bricohams-mesh-admin files/bin/bricohams-google-auth files/bin/bricohams-bloqueo files/bin/bricohams-login-aviso files/bin/bricohams-oyentes files/bin/bricohams-owrx-bookmarks-io files/bin/bricohams-owrx-repeaterbook files/bin/bricohams-owrx-mapflights files/bin/bricohams-owrx-ctcss files/bin/bricohams-owrx-rbimport files/share/bricohams-ctcss/*.py files/share/bricohams-rbimport/*.py owrx-clone/owrx-clone tools/*.py hardware/antenas/sim/*.py firmware/pico-io/main.py && find . -name __pycache__ -prune -exec rm -rf {} +
+echo "== python";      python3 -m py_compile files/bin/*.py files/bin/bricohams-ft2-decode files/bin/bricohams-locator files/bin/bricohams-rak-aprs files/bin/bricohams-dispositivos files/bin/bricohams-mesh-url files/bin/bricohams-mesh-owrx files/bin/bricohams-mesh-admin files/bin/bricohams-google-auth files/bin/bricohams-bloqueo files/bin/bricohams-login-aviso files/bin/bricohams-oyentes files/bin/bricohams-owrx-bookmarks-io files/bin/bricohams-owrx-repeaterbook files/bin/bricohams-owrx-mapflights files/bin/bricohams-owrx-ctcss files/bin/bricohams-owrx-oyentes files/bin/bricohams-owrx-rbimport files/share/bricohams-ctcss/*.py files/share/bricohams-rbimport/*.py owrx-clone/owrx-clone tools/*.py hardware/antenas/sim/*.py firmware/pico-io/main.py && find . -name __pycache__ -prune -exec rm -rf {} +
 echo "== javascript"
 for f in files/htdocs/plugins/receiver/{idioma,marca,consentimiento,solar,meteo,camara,panel_visitas,bricohams,banderas,dvficha,satelites,visitas,identificacion,ea5hkx_puente,audio_cadena,filtro_audio,dsp_audio}/*.js files/htdocs/plugins/receiver/init.js files/htdocs/plugins/map/init.js files/htdocs/plugins/map/bricohams_live/*.js; do
     sed -e 's/__LAT__/42.23/;s/__LON__/-8.71/;s/__CAM_SNAPSHOT_SECONDS__/60/;s/__OPERADOR__/N0CALL/g;s/__QTH__/Mi QTH/g' "$f" > /tmp/bh-check.js && node --check /tmp/bh-check.js
@@ -82,6 +82,7 @@ python3 tests/test_finalizar_satelites_ctcss.py
 python3 tests/test_bookmarks_io.py
 python3 tests/test_repeaterbook.py
 python3 tests/test_ctcss_patch.py
+python3 tests/test_oyentes_patch.py
 python3 tests/test_rbimport.py
 python3 tests/test_monitorizacion.py
 python3 tests/test_bloqueo_web.py

@@ -70,6 +70,7 @@ DESCRIPCIONES = {
     'files/bin/bricohams-owrx-bookmarks-io': 'Parche de OpenWebRX+: importar/exportar bookmarks en /settings/bookmarks',
     'files/bin/bricohams-owrx-repeaterbook': 'Parche de OpenWebRX+: campo de clave API de RepeaterBook en /settings/general',
     'files/bin/bricohams-owrx-ctcss': 'Parche de OpenWebRX+: subtono CTCSS (FM) en bookmarks y silenciador por tono',
+    'files/bin/bricohams-owrx-oyentes': 'Parche de OpenWebRX+: evita los oyentes fantasma y el bloqueo del receptor',
     'files/bin/bricohams-owrx-rbimport': 'Parche de OpenWebRX+: importar repetidores de RepeaterBook por región a bookmarks (con subtono)',
     'files/bin/bricohams-check': 'Diagnóstico de la estación: SDR, servicios, GPS, sensores, red y certificados',
     'files/bin/bricohams-servicios': 'Lista y controla los servicios BricoHams (estado, arranque, logs)',
