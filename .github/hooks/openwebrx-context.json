@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .github/hooks/scripts/openwebrx-context.ps1",
+        "timeout": 5
+      }
+    ]
+  }
+}
