@@ -4,7 +4,7 @@ Fecha: 2026-12-07. Se propone que BricoHams SDR/OpenWebRX+ proporcione el recept
 
 | Fuente | Uso identificable | Licencia | Tratamiento |
 |---|---|---|---|
-| [dsd-neo](https://github.com/SarahRoseLives/dsd-neo) | Fork de arancormonk/dsd-neo; decodificador modular de voz digital: DMR, P25, NXDN, YSF, D-Star, M17 y otros. | GPL-3.0. | Servicio RX separado o línea GPL; auditar ascendencia, librerías y codec antes de cualquier enlace/port. |
+| [dsd-neo](https://github.com/SarahRoseLives/dsd-neo) | Fork de arancormonk/dsd-neo; decodificador modular de voz digital: DMR, P25, NXDN, YSF, D-Star, M17 y otros. | GPL-3.0. | Fijado como submódulo separado en external/dsd-neo, upstream commit 31250211a41ab45f2763fc4f50b07900359cc6d8; usar como servicio RX aislado, auditar licencias/dependencias/codec y no fusionar al núcleo. |
 | [OP25MCH](https://github.com/SarahRoseLives/OP25MCH) | Cabezal de control móvil para OP25. | Metadata MIT. | Reutilizar UI solo después de comprobar origen upstream, aviso de copyright y licencia de cada fichero. |
 | [Pocket25](https://github.com/SarahRoseLives/Pocket25) | Cliente Android P25/trunking, RTL-SDR USB y RTL_TCP; usa DSD-Neo. | GPL-3.0. | App/proceso GPL independiente si se adopta. |
 | [AirScope](https://github.com/SarahRoseLives/AirScope) | Receptor SDR de AM, ACARS y ADS-B. | GPL-3.0. | Aplicación RX separada; revisar drivers y dependencias. |
@@ -21,3 +21,7 @@ Fecha: 2026-12-07. Se propone que BricoHams SDR/OpenWebRX+ proporcione el recept
 - Decoders DSD/OP25/AirScope/InmarScope se ejecutan como servicios aparte con permisos mínimos; integrar datos/estado por API, no fusionar fuentes GPL en el núcleo del agente remoto.
 - Añadir control de acceso, loopback por defecto, autenticación, límites de tasa y logs; no exponer RTL-TCP, CAT o PTT sin autorización.
 - QO-100 requiere su cadena RF y SDR planificada; Inmarsat/AERO son fuentes de referencia de procesamiento L-band, no componentes que se conecten directamente a la estación QO-100.
+
+## Código upstream fijado
+
+- `external/dsd-neo` apunta a `SarahRoseLives/dsd-neo` commit `31250211a41ab45f2763fc4f50b07900359cc6d8` (GPL-3.0). La integración queda como fuente aparte; aún no se ha compilado, ejecutado ni conectado a OpenWebRX+ o al agente remoto.
