@@ -1019,6 +1019,10 @@ Plugins.rig_skin.createDxWindow = function () {
                         comment: r.info || ''
                     };
                 }));
+            })
+            .fail(function () {
+                // the live websocket still feeds spots
+                $win.find('.owrx-rig-dx-src').text('HolyCluster');
             });
     }
 

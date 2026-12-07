@@ -16,6 +16,7 @@ node --check files/share/bricohams-ctcss/bricohams-ctcss.js
 echo "== pruebas"
 node tests/test_banderas_unicode.cjs
 node tests/test_bricohams_sources.cjs
+node tests/test_rig_skin_sri.cjs
 python3 tests/test_backup_oauth.py
 bash tests/test_backup_limpieza.sh
 python3 tests/test_wx_bme280.py
