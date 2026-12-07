@@ -13,7 +13,8 @@ const context = {
         getElementById: id => elements.find(element => element.id === id),
         createElement: () => ({ children: [], appendChild(child) { this.children.push(child); } })
     },
-    $: () => ({ first: () => ({ length: 0 }) })
+    $: () => ({ first: () => ({ length: 0 }) }),
+    setTimeout: () => 0
 };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,
     '../files/htdocs/plugins/receiver/bricohams/bricohams.js'), 'utf8'), context);

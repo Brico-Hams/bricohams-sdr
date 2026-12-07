@@ -35,33 +35,33 @@ function entorno({ opciones = ['default', 'rig', 'bh-bricofx', 'bh-militar'], al
 {
     const e = entorno();
     e.ctx.Plugins.bricohams.skinPorDefecto();
-    assert.deepEqual(e.temas, ['rig'], 'everyone switched to the default style (Rig) once');
-    assert.equal(e.almacen.bh_skin_default, 'rig');
+    assert.deepEqual(e.temas, ['bh-bricofx'], 'everyone switched to the default style (Brico-FX) once');
+    assert.equal(e.almacen.bh_skin_default, 'bh-bricofx');
     e.ctx.Plugins.bricohams.skinPorDefecto();
-    assert.deepEqual(e.temas, ['rig'], 'never again after the flag');
+    assert.deepEqual(e.temas, ['bh-bricofx'], 'never again after the flag');
 }
 {
     const e = entorno({ almacen: { bh_bricofx_default: '1' } });
     e.ctx.Plugins.bricohams.skinPorDefecto();
-    assert.deepEqual(e.temas, ['rig'], 'visitors moved to Brico-FX earlier also get the new default once');
+    assert.deepEqual(e.temas, ['bh-bricofx'], 'the legacy flag is ignored; the new flag applies the default once');
 }
 {
-    const e = entorno({ almacen: { bh_skin_default: 'rig' } });
+    const e = entorno({ almacen: { bh_skin_default: 'bh-bricofx' } });
     e.ctx.Plugins.bricohams.skinPorDefecto();
     assert.deepEqual(e.temas, [], 'a visitor who already got this default keeps their choice');
 }
 {
     const e = entorno({ roto: true });
     assert.doesNotThrow(() => e.ctx.Plugins.bricohams.skinPorDefecto());
-    assert.deepEqual(e.temas, ['rig'], 'blocked storage still shows the default style');
+    assert.deepEqual(e.temas, ['bh-bricofx'], 'blocked storage still shows the default style');
 }
 {
-    const e = entorno({ opciones: ['default', 'bh-bricofx'] });
+    const e = entorno({ opciones: ['default', 'rig'] });
     e.ctx.Plugins.bricohams.skinPorDefecto();
     assert.deepEqual(e.temas, [], 'nothing to do when the default style is not installed');
 }
 {
-    const e = entorno({ almacen: { bh_skin_default: 'rig' } });
+    const e = entorno({ almacen: { bh_skin_default: 'bh-bricofx' } });
     e.ctx.window.bricohams_config = { skin_defecto: 'bh-militar' };
     e.ctx.Plugins.bricohams.skinPorDefecto();
     assert.deepEqual(e.temas, ['bh-militar'], 'changing the configured default applies it once more');
@@ -72,7 +72,7 @@ function entorno({ opciones = ['default', 'rig', 'bh-bricofx', 'bh-militar'], al
     const e = entorno();
     e.ctx.UI.setTheme = () => { throw new Error('boom'); };
     assert.doesNotThrow(() => e.ctx.Plugins.bricohams.skinPorDefecto());
-    assert.equal(e.almacen.bh_skin_default, 'rig', 'flag stored even if setTheme failed');
+    assert.equal(e.almacen.bh_skin_default, 'bh-bricofx', 'flag stored even if setTheme failed');
 }
 // no new top-level globals from the skins code
 {

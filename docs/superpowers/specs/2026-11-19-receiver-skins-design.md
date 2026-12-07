@@ -36,7 +36,7 @@ adds character, and publishing the skins gives something back to the OpenWebRX+ 
 - On the BricoHams SDR only (kit side, not in the public plugins):
   - a visible selector in the BricoHams panel section, in sync with the OpenWebRX+ theme listbox;
   - **everyone is switched to `bh-bricofx` once** (new visitors and returning ones, including those who
-    had Rig, set automatically or not), marked with a localStorage flag `bh_bricofx_default`; from then
+    had Rig, set automatically or not), configurable via `bricohams_config.skin_defecto` and marked with the localStorage flag `bh_skin_default`; from then
     on the visitor's own choice is kept. Rig, Military and Original stay selectable. The kit's existing
     `RIG_POR_DEFECTO` block in `init.js` is removed/replaced so the two defaults do not compete.
 - Brico-FX screen (EA5KAO's request): inside the TFT-like screen, a **mini spectrum/waterfall** of the
@@ -144,7 +144,7 @@ published):
 
 ## Change 2026-11-19
 
-EA5KAO asked for **Rig** as the default style for everyone instead of Brico-FX. The kit default is now
-`bricohams_config.skin_defecto` (`rig` if unset), applied once per browser and remembered in
-`localStorage.bh_skin_default`; changing the configured default applies the new one once more. Brico-FX,
-Military and Original stay selectable.
+The default style is configurable: `bricohams_config.skin_defecto` (`bh-bricofx` if unset, and the value
+`init.js` ships), applied once per browser and remembered in `localStorage.bh_skin_default`; changing the
+configured default applies the new one once more. This replaces the earlier `bh_bricofx_default` flag.
+Brico-FX is therefore applied once to every visitor; Rig, Military and Original stay selectable.

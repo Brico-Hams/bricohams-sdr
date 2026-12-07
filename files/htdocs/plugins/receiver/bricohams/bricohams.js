@@ -125,7 +125,7 @@ Plugins.bricohams.init = function () {
         (sec || document.body).appendChild(tb);
         Plugins.bricohams.skinSelector(sec || document.body);
     }
-    // v5.6 · estilo por defecto (Rig) una vez para todos; los plugins de skins ya están cargados (init.js)
+    // v5.6 · estilo por defecto (Brico-FX) una vez para todos; los plugins de skins ya están cargados (init.js)
     setTimeout(Plugins.bricohams.skinPorDefecto, 500);
     // v4: plan de bandas visible por defecto (sustituye al plugin show_band_plan, ya obsoleto)
     try {
@@ -144,10 +144,10 @@ Plugins.bricohams._temas = function () {
     return lb ? Array.prototype.map.call(lb.options, function (o) { return o.value; }) : [];
 };
 
-// everyone gets the station's default style once (bricohams_config.skin_defecto, Rig if unset);
+// everyone gets the station's default style once (bricohams_config.skin_defecto, Brico-FX if unset);
 // the flag bh_skin_default remembers which default was applied, so changing it applies the new one once
 Plugins.bricohams.skinPorDefecto = function () {
-    var defecto = ((window.bricohams_config || {}).skin_defecto) || 'rig';
+    var defecto = ((window.bricohams_config || {}).skin_defecto) || 'bh-bricofx';
     if (Plugins.bricohams._temas().indexOf(defecto) < 0 || typeof UI === 'undefined' || !UI.setTheme) return;
     var hecho = null;
     try { hecho = localStorage.getItem('bh_skin_default'); } catch (e) { /* blocked storage */ }

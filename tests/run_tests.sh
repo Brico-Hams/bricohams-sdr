@@ -22,6 +22,7 @@ python3 tests/test_wx_bme280.py
 python3 tests/test_render_settings.py
 python3 tests/test_cabecera_receptor.py
 python3 tests/test_locator_bookmarks.py
+python3 tests/test_skins_kit.py
 python3 tests/test_locator_es.py
 python3 tests/test_meteo.py
 python3 tests/test_caja.py
@@ -76,6 +77,9 @@ python3 tests/test_mesh_puente.py
 python3 tests/test_meshweb.py
 node tests/test_meshweb_favoritos.cjs
 node tests/test_satelites_filtros.cjs
+node tests/test_plugins_api.cjs
+node tests/test_skins.cjs
+node tests/test_skins_kit.cjs
 python3 tests/test_agendas_admin.py
 python3 tests/test_files_protegidos.py
 python3 tests/test_finalizar_satelites_ctcss.py

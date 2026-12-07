@@ -34,4 +34,6 @@ La opción de OWRX+ (`allow_remote_config`, en General settings) decide qué es 
 ## Notas
 
 - Las ramas en pruebas de OWRX+ (stereo_drm_dab, SSTV nuevo) no se compilan; se adoptarán con la release 1.2.131.
+- nginx sirve todos los `/static/plugins/receiver/*.js` y `*.css` con `Cache-Control: no-cache` (`files/nginx/bricohams-sdr.conf.tmpl`): el navegador los revalida en cada carga (304 si no cambiaron) para que las correcciones desplegadas se vean con una recarga normal. Cuesta una petición condicional por plugin y visita.
+- Estilo por defecto del receptor: `bricohams_config.skin_defecto` en `init.js` (`bh-bricofx`); se aplica una vez a cada navegador (flag `localStorage.bh_skin_default`) y después se respeta la elección del oyente.
 - No se instala el botón PTT de RigControl: daría transmisión a los oyentes web con el indicativo EA5KAO.

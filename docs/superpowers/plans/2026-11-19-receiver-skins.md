@@ -27,7 +27,7 @@ tested in Node; the DOM is verified in a real browser on the live SDR.
 - No waterfall theme registration, no change to `wf_theme`.
 - No images > 50 KB, no new web fonts; text contrast WCAG 2.2 AA; every control keyboard-reachable with `aria-label`.
 - Usable at 375 px width.
-- Kit: everyone switched to `bh-bricofx` once, flag `localStorage.bh_bricofx_default = '1'`; afterwards the visitor's choice is kept. Remove `RIG_POR_DEFECTO` from `init.js`.
+- Kit: everyone switched to `bh-bricofx` once, default configurable via `bricohams_config.skin_defecto` (`bh-bricofx`), flag `localStorage.bh_skin_default` holds the applied default; afterwards the visitor's choice is kept. Remove `RIG_POR_DEFECTO` from `init.js`.
 
 ## Review Focus
 
@@ -134,7 +134,7 @@ Look (spec's references): olive/grey-green steel panel with screws and engraved 
 
 **Interfaces:**
 - Consumes: theme ids from Tasks 1 and 4; OpenWebRX+ `UI.setTheme`, `#openwebrx-themes-listbox`.
-- Produces in `bricohams.js`: a labelled `<select id="bricohams-skin" aria-label="Estilo del receptor">` inside the `bricohams` section with options mirroring the listbox (Brico-FX, Military, Rig, Original=`default`), synced both ways (`change` → `UI.setTheme`; listbox `change` → select value); `aplicarSkinPorDefecto()` runs once after plugins load: if `localStorage.bh_bricofx_default !== '1'` and option `bh-bricofx` exists → `UI.setTheme('bh-bricofx')` and set the flag; all LS access in try/catch.
+- Produces in `bricohams.js`: a labelled `<select id="bricohams-skin" aria-label="Estilo del receptor">` inside the `bricohams` section with options mirroring the listbox (Brico-FX, Military, Rig, Original=`default`), synced both ways (`change` → `UI.setTheme`; listbox `change` → select value); `skinPorDefecto()` runs once after plugins load: with `defecto = bricohams_config.skin_defecto || 'bh-bricofx'`, if `localStorage.bh_skin_default !== defecto` and that option exists → `UI.setTheme(defecto)` and set the flag; all LS access in try/catch.
 
 - [ ] **Step 1: Failing tests:** Python: `init.js` contains `'bh_skin_bricofx'` and `'bh_skin_militar'` loads, `bh_skin_bricofx_config` with `offset_hf: 7, offset_vhf: -50, iaru_vhf: true`, and no `RIG_POR_DEFECTO`/`bh_rig_default`. Node: fake env where flag unset → `setTheme('bh-bricofx')` called once and flag set; flag set → not called; `localStorage` throwing → no exception and `setTheme` still called once; selector `change` to `rig` → `UI.setTheme('rig')`.
 - [ ] **Step 2: Run** `python tests/test_skins_kit.py` and `node tests/test_plugins_api.cjs` → FAIL.
@@ -149,6 +149,6 @@ Look (spec's references): olive/grey-green steel panel with screws and engraved 
 
 - [ ] **Step 1:** Check satellite passes (`grabaciones.json`) — no OpenWebRX restart is needed; only static files change.
 - [ ] **Step 2:** Deploy via the script in a terminal tab (user types sudo password).
-- [ ] **Step 3:** Browser pane on `http://192.168.254.105/`, fresh profile state (clear `bh_bricofx_default`, `ui_theme`): Brico-FX appears; tune with knob/wheel/keys; volume and squelch change the real sliders; meter moves; DISP cycles views; select FT8 → digital view shows decodes and the mini waterfall; switch Brico-FX → Military → Rig → Original → Brico-FX five times: one panel, no console errors; reload keeps the last choice; repeat at 375 px.
+- [ ] **Step 3:** Browser pane on `http://192.168.254.105/`, fresh profile state (clear `bh_skin_default`, `ui_theme`): Brico-FX appears; tune with knob/wheel/keys; volume and squelch change the real sliders; meter moves; DISP cycles views; select FT8 → digital view shows decodes and the mini waterfall; switch Brico-FX → Military → Rig → Original → Brico-FX five times: one panel, no console errors; reload keeps the last choice; repeat at 375 px.
 - [ ] **Step 4:** Screenshots for the READMEs; commit `docs(skins): READMEs, licences and screenshots`.
 - [ ] **Step 5:** Report to EA5KAO; publishing the two public repos waits for his explicit go-ahead.

@@ -32,7 +32,7 @@ const BH_WEB = location.port ? ('__SSL_MODO__' === 'no' ? 'http://' + location.h
 window.solar_config     = { lat: __LAT__, lon: __LON__ };                   // QTH para día/noche
 window.meteo_config     = { url: 'static/plugins/receiver/meteo/meteo.json' };
 window.camara_config    = { live: BH_WEB + '/camara/mastil/', refresh: __CAM_SNAPSHOT_SECONDS__, title: 'Cámara del mástil · __QTH__' };
-window.bricohams_config = { telegram: 'https://t.me/bricohams', boton: true, fuentes: '__FUENTES__', skin_defecto: 'rig' };   // fuentes: «¿Quieres una estación como esta?» (FUENTES_URL)
+window.bricohams_config = { telegram: 'https://t.me/bricohams', boton: true, fuentes: '__FUENTES__', skin_defecto: 'bh-bricofx' };   // fuentes: «¿Quieres una estación como esta?» (FUENTES_URL)
 // v4
 window.satelites_config = { url: 'static/plugins/receiver/satelites/pases.json', min_el: 15 };
 window.visitas_config   = { url: 'static/plugins/receiver/visitas/visitas.json', privacidad: BH_WEB + '/bricohams/privacidad.html' };
