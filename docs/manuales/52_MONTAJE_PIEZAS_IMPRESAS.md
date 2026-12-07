@@ -9,7 +9,7 @@
 
 **BricoHams SDR · montaje paso a paso de todas las piezas impresas de la estación**
 
-Autores: Anatol EA5KAO · Diego EA5JEF · Pedro Roca Molina · <https://bricohams.org>
+Autores: BricoHams · Diego EA5JEF · Pedro Roca Molina · <https://bricohams.org>
 
 Este manual reúne, en un solo sitio, el **orden de montaje de las 110 piezas STL** del kit:
 caja v2, caja v3 (electrónica, potencia y SAI), antenas y anclajes. No sustituye a los manuales

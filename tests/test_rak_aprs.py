@@ -55,7 +55,7 @@ if host:
     assert h('dup', 'EA1AAA>B,WIDE1-1:hola', 'EA1AAA>B,EA5X*:hola') == ['1', '0'], 'duplicado en 25 s, no después'
     # baliza y telemetría
     b = h('beacon', '42.22917', '-8.70833')
-    assert b[0] == 'N0CALL-10>APZBH1:!4213.75N/00842.50W&/A=000755 SDR BricoHams LoRa APRS Caja 23.4C', b
+    assert b[0] == 'N0CALL-10>APZBH1:!4213.75NL00842.50W&/A=000755 SDR BricoHams LoRa APRS Caja 23.4C', b
     assert b[1].startswith('N0CALL-10>APZBH1,WIDE1-1:!'), 'por RF lleva la ruta'
     t = h('telem')
     assert t[0] == 'N0CALL-10>APZBH1:T#001,143,40,205,7,2,10000000', t      # 31,5 °C -> (31,5+40)*2 = 143
@@ -63,7 +63,7 @@ if host:
     assert t[3].endswith(':EQNS.0,0.5,-40,0,1,0,0,0.02,0,0,1,0,0,1,0')
     # la baliza por KISS se sube a APRS-IS como propia
     assert rak.para_aprsis(b[0], True, 'N0CALL-10') == \
-        'N0CALL-10>APZBH1,TCPIP*:!4213.75N/00842.50W&/A=000755 SDR BricoHams LoRa APRS Caja 23.4C'
+        'N0CALL-10>APZBH1,TCPIP*:!4213.75NL00842.50W&/A=000755 SDR BricoHams LoRa APRS Caja 23.4C'
 
 # ------------------------------------------------------------------ 2. reglas de iGate
 I = 'N0CALL-10'
