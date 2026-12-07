@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The receiver header always says who we are and survives re-rendering settings.json."""
-import json, os, subprocess, sys, tempfile
+import atexit, json, os, subprocess, sys, tempfile
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
@@ -16,8 +16,14 @@ def render(dst, extra=None):
     return json.load(open(dst, encoding='utf-8'))
 
 
+TMP = tempfile.TemporaryDirectory()
+atexit.register(TMP.cleanup)
+_n = [0]
+
+
 def nuevo():
-    return tempfile.mktemp(suffix='.json')
+    _n[0] += 1
+    return os.path.join(TMP.name, 's%d.json' % _n[0])
 
 
 def poner(dst, **kv):
@@ -48,5 +54,19 @@ assert (d['photo_desc'], d['photo_title']) == ('Desde env', 'Título env'), d
 # 5 · callsign/QTH are escaped in the HTML default
 d = render(nuevo(), {'STATION_QTH': '<script>'})
 assert '<script>' not in d['photo_desc'] and '&lt;script&gt;' in d['photo_desc']
+
+# 6 · a default generated for another callsign/QTH is regenerated, not kept as an admin edit
+dst = nuevo()
+render(dst, {'CALLSIGN': 'EA7AAA', 'STATION_QTH': 'Lorquí'})
+d = render(dst, {'CALLSIGN': 'EA7BBB', 'STATION_QTH': 'Murcia'})
+assert 'EA7BBB' in d['photo_desc'] and 'Murcia' in d['photo_desc'] and 'EA7AAA' not in d['photo_desc'], d['photo_desc']
+assert d['photo_title'] == 'EA7BBB · Receptor SDR', d['photo_title']
+
+# 7 · OWRX_PHOTO_* HTML is intentionally not escaped; once the env var is removed the default returns
+dst = nuevo()
+d = render(dst, {'OWRX_PHOTO_DESC': '<b>Hola</b> <a href="x">y</a>'})
+assert d['photo_desc'] == '<b>Hola</b> <a href="x">y</a>', d['photo_desc']
+d = render(dst)
+assert 'BricoHams' in d['photo_desc'] and 'Hola' not in d['photo_desc'], d['photo_desc']
 
 print('OK test_cabecera_receptor')
