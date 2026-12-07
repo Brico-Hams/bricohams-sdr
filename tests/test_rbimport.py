@@ -322,8 +322,65 @@ def probar_rangos_aeropuertos(m, rb):
     m.descargar_aeropuertos = falla
     assert llamar(m, 'aeropuertosAction')[0] == 502
 
+    # fallo al leer los rangos: el filtro no se aplica y se avisa
+    m.descargar_aeropuertos = lambda refrescar=False: (aero, fr)
+    m._rangos = lambda: None
+    for acc in ('indexAction', 'aeropuertosAction'):
+        code, d = llamar(m, acc, distrito='5', solo_sintonizables='1')
+        assert d['ok'] and d['aviso'] and d['ocultos'] == 0 and d['rangos'] == [], (acc, d)
+        assert llamar(m, acc, distrito='5', solo_sintonizables='0')[1]['aviso'] == ''
+
+
+def probar_descarga_aeropuertos():
+    m = cargar('bh_rbi_mod2', MOD)
+    import io as _io
+    import urllib.error as ue
+
+    class Resp(_io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            self.close()
+
+    def con(respuestas):
+        it = iter(respuestas)
+
+        def uo(req, timeout=None):
+            x = next(it)
+            if isinstance(x, Exception):
+                raise x
+            return Resp(x)
+        m.urllib.request.urlopen = uo
+
+    ap = b'ident,name,iso_country,iso_region\nLEMD,Barajas,ES,ES-MD\nKJFK,JFK,US,US-NY\n'
+    fq = b'airport_ident,type,description,frequency_mhz\nLEMD,TWR,t,118.15\nKJFK,TWR,x,119.1\n'
+    m._cache.clear()
+    con([ap, fq])
+    aero, freqs = m.descargar_aeropuertos(True)
+    assert [a['ident'] for a in aero] == ['LEMD'] and [f['airport_ident'] for f in freqs] == ['LEMD']
+
+    for resp in (ue.HTTPError('u', 503, 'x', {}, None), ue.URLError('sin red'), [ap, ue.URLError('corta')]):
+        m._cache.clear()
+        con(resp if isinstance(resp, list) else [resp])
+        try:
+            m.descargar_aeropuertos(True)
+            raise AssertionError('debía fallar')
+        except m.AeropuertosError:
+            pass
+
+    m.MAX_DESCARGA = 50
+    m._cache.clear()
+    con([ap, fq])
+    try:
+        m.descargar_aeropuertos(True)
+        raise AssertionError('debía superar el tope')
+    except m.AeropuertosError as x:
+        assert 'tamaño' in str(x)
+
 
 if __name__ == '__main__':
     probar_parche()
     probar_modulo()
+    probar_descarga_aeropuertos()
     print('OK test_rbimport')

@@ -66,6 +66,7 @@ DISTRITOS_ES = {
 URL_AIRPORTS = "https://davidmegginson.github.io/ourairports-data/airports.csv"
 URL_AIRPORT_FREQS = "https://davidmegginson.github.io/ourairports-data/airport-frequencies.csv"
 CACHE_AERO_SEG = 24 * 3600
+MAX_DESCARGA = 20 * 1024 * 1024
 
 # Códigos ISO 3166-2:ES de las comunidades y ciudades autónomas
 REGIONES_ES = {
@@ -344,11 +345,37 @@ def _rangos():
         return rangos_sintonizables(Config.get()["sdrs"])
     except Exception:
         logger.exception("bricohams rbimport: no se pudieron leer los SDR")
-        return []
+        return None
+
+
+AVISO_RANGOS = "No se pudieron leer los rangos de los receptores: el filtro «solo sintonizables» no se ha aplicado."
 
 
 def _csv(texto):
     return list(csv.DictReader(io.StringIO(texto.lstrip("\ufeff"))))
+
+
+class _Limitado(io.RawIOBase):
+    """Lector con tope de bytes sobre la respuesta HTTP."""
+    def __init__(self, r, tope):
+        self._r, self._resta = r, tope
+
+    def readable(self):
+        return True
+
+    def readinto(self, b):
+        d = self._r.read(len(b))
+        self._resta -= len(d)
+        if self._resta < 0:
+            raise AeropuertosError("La descarga de OurAirports supera el tamaño máximo permitido.")
+        b[:len(d)] = d
+        return len(d)
+
+
+def _filas_csv(r, aceptar):
+    """Filas del CSV en streaming y con tope de tamaño; solo se conservan las que cumplen «aceptar»."""
+    txt = io.TextIOWrapper(io.BufferedReader(_Limitado(r, MAX_DESCARGA)), encoding="utf-8-sig", errors="replace", newline="")
+    return [f for f in csv.DictReader(txt) if aceptar(f)]
 
 
 def descargar_aeropuertos(refrescar=False):
@@ -359,16 +386,16 @@ def descargar_aeropuertos(refrescar=False):
             return c[1]
     cab = {"User-Agent": "OpenWebRX/%s (BricoHams bookmark import)" % _version()}
     try:
-        datos = []
-        for url in (URL_AIRPORTS, URL_AIRPORT_FREQS):
-            with urllib.request.urlopen(urllib.request.Request(url, headers=cab), timeout=TIMEOUT) as r:
-                datos.append(_csv(r.read().decode("utf-8", "replace")))
+        with urllib.request.urlopen(urllib.request.Request(URL_AIRPORTS, headers=cab), timeout=TIMEOUT) as r:
+            aero = _filas_csv(r, lambda a: _texto(a.get("iso_country")) == "ES")
+        idents = {_texto(a.get("ident")) for a in aero}
+        with urllib.request.urlopen(urllib.request.Request(URL_AIRPORT_FREQS, headers=cab), timeout=TIMEOUT) as r:
+            freqs = _filas_csv(r, lambda f: _texto(f.get("airport_ident")) in idents)
     except urllib.error.HTTPError as x:
         raise AeropuertosError("OurAirports no respondió correctamente (HTTP %s)." % x.code)
     except (urllib.error.URLError, OSError, csv.Error) as x:
         raise AeropuertosError("No se pudo descargar OurAirports (%s)." % getattr(x, "reason", x))
-    aero = [a for a in datos[0] if _texto(a.get("iso_country")) == "ES"]
-    res = (aero, datos[1])
+    res = (aero, freqs)
     with _cerrojo:
         _cache["aeropuertos"] = (time.time(), res)
     return res
@@ -469,13 +496,15 @@ class RepeaterBookImportController(AuthorizationMixin, Controller):
             return self._json({"ok": False, "error": str(x)}, 502)
         sel = filtrar(lista, distrito, bandas, texto, solo_activos)
         rangos = _rangos()
+        aviso = AVISO_RANGOS if rangos is None and p("solo_sintonizables", "1") == "1" else ""
+        rangos = rangos or []
         ocu = _ocupadas()
         todos = proponer(sel, ocu)
         rep = marcar(todos, ocu, rangos, p("solo_sintonizables", "1") == "1")
         logger.info("bricohams rbimport: %s distrito=%s bandas=%s -> %d de %d", pais, distrito or "-",
                     ",".join(bandas), len(rep), len(lista))
         return self._json({"ok": True, "pais": pais, "total_pais": len(lista), "total": len(rep), "repetidores": rep,
-                           "rangos": [list(r) for r in rangos], "ocultos": len(todos) - len(rep)})
+                           "rangos": [list(r) for r in rangos], "ocultos": len(todos) - len(rep), "aviso": aviso})
 
     def aeropuertosAction(self):
         q = getattr(self.request, "query", {}) or {}
@@ -495,9 +524,11 @@ class RepeaterBookImportController(AuthorizationMixin, Controller):
         except AeropuertosError as x:
             return self._json({"ok": False, "error": str(x)}, 502)
         rangos = _rangos()
+        aviso = AVISO_RANGOS if rangos is None and p("solo_sintonizables", "1") == "1" else ""
+        rangos = rangos or []
         todos = aeropuertos_bookmarks(aero, freqs, region, texto)
         res = marcar(todos, _ocupadas(), rangos, p("solo_sintonizables", "1") == "1")
-        return self._json({"ok": True, "total": len(res), "ocultos": len(todos) - len(res),
+        return self._json({"ok": True, "total": len(res), "ocultos": len(todos) - len(res), "aviso": aviso,
                            "rangos": [list(r) for r in rangos], "regiones": REGIONES_ES, "aeropuertos": res})
 
     def tonosAction(self):

@@ -58,7 +58,7 @@ jQuery(function(){
   var URL_RB = URL_BM + '/repeaterbook';
   var URL_AERO = URL_BM + '/aeropuertos';
   var panel = J('#bh-rbi-panel'), estado = J('#bh-rbi-estado'), tabla = J('#bh-rbi-tabla');
-  var lista = [], fuente = 'rb', regionesCargadas = false;
+  var lista = [], fuente = 'rb', regionesCargadas = false, regionGuardada = '';
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function aviso(html, clase){
@@ -82,6 +82,7 @@ jQuery(function(){
       J('#bh-rbi-activos').prop('checked', f.activos !== false);
       J('#bh-rbi-sintonizables').prop('checked', f.sintonizables !== false);
       if (f.fuente === 'aero') J('#bh-rbi-fuente').val('aero');
+      regionGuardada = f.region || '';
       if (f.bandas) J('.bh-rbi-banda').each(function(){ this.checked = f.bandas.indexOf(this.value) >= 0; });
     }
   } catch (e) {}
@@ -112,7 +113,7 @@ jQuery(function(){
            (r.sintonizable === false ? '<br><small>fuera de las bandas de los receptores</small>' : '') + '</td>' +
            '<td>' + mhz(r.frequency) + ' MHz</td><td>' + esc(modo) + '</td>' +
            '<td>' + col5 + '</td>' +
-           '<td>' + esc(fuente === 'aero' ? (r.region || '') : r.region) + '</td><td>' + esc(fuente === 'aero' ? r.tipo : r.estado) + '</td>' +
+           '<td>' + esc(r.region || '') + '</td><td>' + esc(fuente === 'aero' ? r.tipo : r.estado) + '</td>' +
            '<td><small>' + esc(r.description) + '</small></td></tr>';
     });
     tabla.html(h + '</tbody></table>');
@@ -125,7 +126,8 @@ jQuery(function(){
     J('#bh-rbi-importar').prop('disabled', !n).text('Importar seleccionados (' + n + ')');
   }
   function ocultos(d){
-    return d.ocultos ? ' ' + d.ocultos + ' ocultos por estar fuera de las bandas de los receptores.' : '';
+    return (d.ocultos ? ' ' + d.ocultos + ' ocultos por estar fuera de las bandas de los receptores.' : '') +
+           (d.aviso ? ' <b>' + esc(d.aviso) + '</b>' : '');
   }
   function fallo(x){
     var e = x.responseJSON && x.responseJSON.error;
@@ -148,12 +150,14 @@ jQuery(function(){
           var sel = J('#bh-rbi-region'), v = sel.val();
           Object.keys(d.regiones).sort(function(a, b){ return d.regiones[a].localeCompare(d.regiones[b], 'es'); }).forEach(function(k){
             sel.append(J('<option>').val(k).text(d.regiones[k])); });
-          sel.val(v); regionesCargadas = true;
+          sel.val(regionGuardada || v); regionesCargadas = true;
+          if (sel.val() !== v) { regionGuardada = ''; buscarAero(false); return; }
+          regionGuardada = '';
         }
         lista = d.aeropuertos || [];
         var nex = lista.filter(function(r){ return r.existe; }).length;
         aviso('<b>' + lista.length + '</b> frecuencias de aeropuerto' + (nex ? '; ' + nex + ' ya tienen bookmark en su frecuencia y quedan desmarcadas' : '') + '.' + ocultos(d),
-              lista.length ? 'info' : 'warning');
+              lista.length && !d.aviso ? 'info' : 'warning');
         if (lista.length) pintar();
       })
       .fail(fallo)
@@ -180,7 +184,7 @@ jQuery(function(){
         var nct = lista.filter(function(r){ return r.ctcss; }).length;
         aviso('<b>' + lista.length + '</b> repetidores FM encontrados (de ' + d.total_pais + ' en ' + esc(d.pais) + '), ' +
               nct + ' con subtono' + (nex ? '; ' + nex + ' ya tienen bookmark en su frecuencia y quedan desmarcados' : '') + '.' + ocultos(d),
-              lista.length ? 'info' : 'warning');
+              lista.length && !d.aviso ? 'info' : 'warning');
         if (lista.length) pintar();
       })
       .fail(fallo)
