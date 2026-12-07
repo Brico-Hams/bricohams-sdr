@@ -28,7 +28,8 @@ Plugins.camara.init = function () {
     var cfg = window.camara_config || {};
     var SNAP = cfg.snapshot || 'static/plugins/receiver/camara/snap/mastil.jpg';
     var REFRESH = Math.max(10, +cfg.refresh || 60);
-    var AFTER = cfg.after || '#bh-meteo-button';
+    var AFTER = cfg.after || '#bh-meteo-button,[data-bh-id="bh-meteo-button"]';
+    try { localStorage.removeItem('bh_cam_pos'); } catch (e) { /* posición antigua, ya la gestiona OWRX+ */ }
     var TITLE = cfg.title || 'CÁMARA DEL MÁSTIL';
     var LIVE = (cfg.live === undefined || cfg.live === 'auto')
         ? '/camara/mastil/'
@@ -62,13 +63,13 @@ Plugins.camara.init = function () {
     var nativeBtn = typeof Plugins.addButton === 'function'
         ? Plugins.addButton('camara', 'CAM', function () { toggle(!abierta()); }) : null;
     if (nativeBtn) {
-        $btn = $(nativeBtn).attr('title', TITLE_BTN);
+        $btn = $(nativeBtn).attr({ title: TITLE_BTN, 'data-bh-id': 'bh-cam-button' });
     } else {
         $btn = $('<div class="button" id="bh-cam-button" title="' + TITLE_BTN + '">' + CAM_SVG + '<br>CAM</div>');
         $btn.on('click', function () { toggle(!abierta()); });
         (function placeButton(tries) {
             var $after = $(AFTER);
-            if (!$after.length) $after = $('#bh-solar-button, #owrx-rig-dx-button').last();
+            if (!$after.length) $after = $('#bh-solar-button, [data-bh-id="bh-solar-button"], #owrx-rig-dx-button').last();
             if ($after.length) { $after.after($btn); return; }
             if (tries > 0) { setTimeout(function () { placeButton(tries - 1); }, 500); return; }
             var $bar = $('.openwebrx-main-buttons').first();
@@ -124,7 +125,7 @@ Plugins.camara.init = function () {
         if (on) show(); else { clearInterval(timer); timer = null; $view.empty(); }
     }
     Plugins.camara._toggle = toggle;
-    $(host).find('.openwebrx-plugin-close').on('click touchend', function () { toggle(false); });
+    $(host).find('.openwebrx-plugin-close').on('click', function () { toggle(false); });
     $win.on('click', '.cm-chip[data-v]', function () { view = $(this).data('v'); lsSet('bh_cam_view', view); show(); });
 
     if (lsGet('bh_cam_open') === '1') setTimeout(function () { toggle(true); }, 1500);

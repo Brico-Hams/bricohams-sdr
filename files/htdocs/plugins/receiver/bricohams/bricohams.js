@@ -56,8 +56,9 @@ Plugins.bricohams.init = function () {
         '.webrx-top-bar{flex-wrap:wrap;min-width:0}.webrx-rx-texts{min-width:0;overflow-wrap:anywhere}' +
         '.webrx-top-logo{max-width:100%;flex-shrink:0}' +
         '@media (max-width:600px){.openwebrx-description-container.expanded{min-height:0;max-height:55vh!important}}' +
-        // on narrow screens OWRX+ hangs the native plugin stack off-screen left of the receiver panel: show it as a row
-        '@media (max-width:767px){#openwebrx-panel-plugins{position:static!important;left:auto!important;right:auto!important;' +
+        // on narrow screens OWRX+ hangs the native plugin stack off-screen left of the receiver panel: show it as a row.
+        // Overrides OWRX+ layout internals; tested on OWRX+ 1.2.130 - re-check on 1.2.131+. :not(:empty) avoids an empty row.
+        '@media (max-width:767px){#openwebrx-panel-plugins:not(:empty){position:static!important;left:auto!important;right:auto!important;' +
         'transform:none!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;' +
         'justify-content:center;gap:4px;width:auto!important;margin:0 0 6px 0}}';
     var st = document.createElement('style');

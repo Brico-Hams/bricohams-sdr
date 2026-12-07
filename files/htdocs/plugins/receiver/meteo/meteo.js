@@ -26,7 +26,8 @@ Plugins.meteo.init = function () {
     var DATA_URL = cfg.url || 'static/plugins/receiver/meteo/meteo.json';
     var SENSOR_URL = cfg.sensor === undefined ? 'static/plugins/receiver/meteo/sensor.json' : cfg.sensor;
     var CAJA_URL = cfg.caja === undefined ? 'static/plugins/receiver/meteo/caja.json' : cfg.caja;
-    var AFTER = cfg.after || '#bh-solar-button';
+    var AFTER = cfg.after || '#bh-solar-button,[data-bh-id="bh-solar-button"]';
+    try { localStorage.removeItem('bh_meteo_pos'); } catch (e) { /* posición antigua, ya la gestiona OWRX+ */ }
 
     var css =
         '#bh-meteo-button{position:relative}' +
@@ -102,7 +103,7 @@ Plugins.meteo.init = function () {
     var nativeBtn = typeof Plugins.addButton === 'function'
         ? Plugins.addButton('meteo', 'METEO', function () { toggle(!win.abierta()); }) : null;
     if (nativeBtn) {
-        $btn = $label = $(nativeBtn).attr('title', TITLE_BTN);
+        $btn = $label = $(nativeBtn).attr({ title: TITLE_BTN, 'data-bh-id': 'bh-meteo-button' });
     } else {
         $btn = $('<div class="button" id="bh-meteo-button" title="' + TITLE_BTN + '">' +
             THERMO + '<br><span class="mt-label">METEO</span></div>');
@@ -150,7 +151,7 @@ Plugins.meteo.init = function () {
         if (on) { render(); load(); }
     }
     Plugins.meteo._toggle = toggle;
-    $(win.el).find('.openwebrx-plugin-close').on('click touchend', function () { toggle(false); });
+    $(win.el).find('.openwebrx-plugin-close').on('click', function () { toggle(false); });
     $win.find('.mt-reload').on('click', load);
 
     function fresco(s) { return s && s.updated && (Date.now() - Date.parse(s.updated)) < 15 * 60 * 1000; }

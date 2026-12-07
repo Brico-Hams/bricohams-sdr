@@ -146,11 +146,13 @@ Plugins.audio_cadena.no_css = true;
         ponerCss();
         var nativo = typeof Plugins.addButton === 'function'
             ? Plugins.addButton(id.replace(/^bh-/, '').replace(/-button$/, ''), texto, alPulsar) : null;
-        if (nativo) return $(nativo).addClass('bha-btn').attr('title', titulo).append('<span class="bha-dot"></span>');
+        // data-bh-id conserva el id antiguo (#bh-*-button) para los selectores AFTER de otros plugins
+        if (nativo) return $(nativo).addClass('bha-btn').attr({ title: titulo, 'data-bh-id': id }).append('<span class="bha-dot"></span>');
         var $b = $('<div class="button bha-btn" id="' + id + '" title="' + titulo + '">' + svg + '<br>' + texto + '<span class="bha-dot"></span></div>');
         $b.on('click', alPulsar);
         (function colocar(intentos) {
-            var $tras = $('#bh-dsp-button, #bh-filtro-button, #bh-cam-button, #bh-meteo-button, #bh-solar-button, #owrx-rig-dx-button').not($b).last();
+            var $tras = $('#bh-dsp-button, #bh-filtro-button, #bh-cam-button, #bh-meteo-button, #bh-solar-button, ' +
+                '[data-bh-id], #owrx-rig-dx-button').not($b).last();
             if ($tras.length) { $tras.after($b); return; }
             if (intentos > 0) { setTimeout(function () { colocar(intentos - 1); }, 500); return; }
             $('.openwebrx-main-buttons').first().append($b);
@@ -162,6 +164,7 @@ Plugins.audio_cadena.no_css = true;
     P.ui.ventana = function (id, titulo, pos0) {
         ponerCss();
         var nid = id.replace(/^bh-/, '');
+        try { window.localStorage.removeItem(id + '_pos'); } catch (e) { /* posición antigua, ya la gestiona OWRX+ */ }
         var html = '<div class="bha-win" id="' + id + '" role="region" aria-label="' + titulo + '"><div class="bha-cuerpo"></div></div>';
         var nativa = typeof Plugins.addWindow === 'function' && typeof Plugins.toggleWindow === 'function';
         var host = nativa ? Plugins.addWindow(nid, titulo, html) : null;
@@ -179,7 +182,7 @@ Plugins.audio_cadena.no_css = true;
             },
             abierta: function () { return $(host).is(':visible'); }
         };
-        $(host).find('.openwebrx-plugin-close').on('click touchend', function () {
+        $(host).find('.openwebrx-plugin-close').on('click', function () {
             setTimeout(function () { if (api.alCambiar) api.alCambiar(false); }, 0);
         });
         return api;

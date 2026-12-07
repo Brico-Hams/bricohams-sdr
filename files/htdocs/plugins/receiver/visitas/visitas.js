@@ -58,7 +58,7 @@ Plugins.visitas.init = function () {
         if (nativa) Plugins.toggleWindow('visitas', on); else $(ventana).toggle(on);
         $b.attr('aria-expanded', on ? 'true' : 'false');
     }
-    $(ventana).find('.openwebrx-plugin-close').on('click touchend', function () { $b.attr('aria-expanded', 'false'); });
+    $(ventana).find('.openwebrx-plugin-close').on('click', function () { $b.attr('aria-expanded', 'false'); });
 
     // El banner real de OpenWebRX+ (título + descripción con la presentación del proyecto) puede tardar o
     // reconstruirse según el tema: se reintenta y, sin él, la píldora queda fija en pantalla.

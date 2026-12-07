@@ -166,12 +166,13 @@ Plugins.solar.init = function () {
         '<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
     var TITLE_BTN = 'Radiación solar y propagación (NOAA SWPC)';
     var $btn = null;
+    try { localStorage.removeItem('bh_solar_pos'); } catch (e) { /* posición antigua, ya la gestiona OWRX+ */ }
 
     // botón nativo del panel de plugins; si no existe, el de la barra superior de antes
     var nativeBtn = typeof Plugins.addButton === 'function'
         ? Plugins.addButton('solar', 'SOL', function () { toggle(!win.abierta()); }) : null;
     if (nativeBtn) {
-        $btn = $(nativeBtn).attr('title', TITLE_BTN).append('<span class="sol-dot"></span>');
+        $btn = $(nativeBtn).attr({ title: TITLE_BTN, 'data-bh-id': 'bh-solar-button' }).append('<span class="sol-dot"></span>');
     } else {
         $btn = $('<div class="button" id="bh-solar-button" title="' + TITLE_BTN + '">' +
             SUN_SVG + '<br>SOL<span class="sol-dot"></span></div>');
@@ -226,7 +227,7 @@ Plugins.solar.init = function () {
         render();
     }
     $win.on('click', '.sol-chip', function () { setTab($(this).data('tab')); });
-    $(win.el).find('.openwebrx-plugin-close').on('click touchend', function () { toggle(false); });
+    $(win.el).find('.openwebrx-plugin-close').on('click', function () { toggle(false); });
     $win.find('.sol-reload').on('click', function () { load(true); });
 
     function toggle(on) {
