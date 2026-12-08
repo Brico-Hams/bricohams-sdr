@@ -11,6 +11,9 @@
 #  3) aprs/direwolf.py, stop(): una segunda parada (también simultánea)
 #     fallaba y dejaba al oyente y al hilo de CPU sin liberar, lo que
 #     además impedía cerrar OpenWebRX+ (systemd lo mataba a los 90 s).
+#  4) __main__.py: SIGUSR1 escribe en el registro la pila de cada hilo
+#     (faulthandler); bricohams-owrx-vigia la pide antes de reiniciar un
+#     OpenWebRX+ bloqueado, para poder ver dónde se quedó.
 #
 #  Cada fichero se parchea entero o no se toca. Líneas marcadas con
 #  #@BH-OYENTES@ ; idempotente y reversible. Tras actualizar openwebrx lo
@@ -30,6 +33,7 @@ _SEND = '        logger.warning("other side must have closed connection")\n     
 _MP_SEND = '            self.multithreadingQueue.put(data, block=False)\n        except Full:\n            '
 _CPU = '        CpuUsageThread.getSharedInstance().remove_client(self)\n'
 _INIT = '        self.direwolfConfig = None\n        super().__init__()\n'
+_SIGNALS = '    for sig in [signal.SIGINT, signal.SIGTERM]:\n'
 
 # fichero -> [(texto original, texto parcheado)]
 CAMBIOS = {
@@ -41,6 +45,11 @@ CAMBIOS = {
          '            self.stopDsp()' + M +
          '        except Exception:' + M +
          '            logger.exception("error stopping the DSP; releasing the client anyway")' + M + _CPU),
+    ],
+    '__main__.py': [
+        (_SIGNALS,
+         '    import faulthandler' + M +
+         '    faulthandler.register(signal.SIGUSR1, all_threads=True)' + M + _SIGNALS),
     ],
     os.path.join('aprs', 'direwolf.py'): [
         (_INIT, '        self.bhStopLock = threading.Lock()' + M + _INIT),

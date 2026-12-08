@@ -113,4 +113,13 @@ try:
 finally:
     srv.shutdown()
 
+# OpenWebRX+ forgets the APRS map on restart: the bridge restarts with it and resends the iGate's stations
+with open(os.path.join(RAIZ, 'files', 'systemd', 'bricohams-igate-aprs.service'), encoding='utf-8') as f:
+    unidad = f.read()
+assert 'PartOf=openwebrx.service' in unidad and 'WantedBy=multi-user.target openwebrx.service' in unidad
+assert 'After=network-online.target mosquitto.service openwebrx.service' in unidad
+assert 'ExecStartPre=/bin/sleep 30' in unidad, 'espera a que OpenWebRX+ se suscriba a MQTT'
+with open(os.path.join(RAIZ, 'install.sh'), encoding='utf-8') as f:
+    assert 'systemctl reenable bricohams-igate-aprs' in f.read(), 'crea el enlace con openwebrx en estaciones ya instaladas'
+
 print('OK test_igate_web')

@@ -1,0 +1,9 @@
+[Unit]
+Description=BricoHams · comprueba cada 2 min los oyentes de OpenWebRX+
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target

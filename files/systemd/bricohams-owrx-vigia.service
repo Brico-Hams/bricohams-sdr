@@ -1,0 +1,7 @@
+[Unit]
+Description=BricoHams · recupera OpenWebRX+ si se llena de oyentes fantasma
+After=openwebrx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/bricohams-owrx-vigia

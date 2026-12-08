@@ -1908,7 +1908,8 @@ UNIDAD
     install -m 644 "$FILES/systemd/bricohams-igate-aprs.service" /etc/systemd/system/bricohams-igate-aprs.service
     systemctl daemon-reload
     if [ -n "${IGATE_URL:-}" ]; then
-        systemctl enable bricohams-igate-aprs >/dev/null 2>&1 || true
+        # reenable: also creates the openwebrx.service link on stations installed before it existed
+        systemctl reenable bricohams-igate-aprs >/dev/null 2>&1 || true
         systemctl restart bricohams-igate-aprs || true
         bien "mapa y chat APRS desde el iGate LoRa (IGATE_URL)"
     else
@@ -2916,6 +2917,11 @@ EOF
     echo 'DPkg::Post-Invoke { "if [ -x /usr/local/bin/bricohams-owrx-oyentes ]; then /usr/local/bin/bricohams-owrx-oyentes -q; fi"; };' \
         >/etc/apt/apt.conf.d/99bricohams-owrx-oyentes
     /usr/local/bin/bricohams-owrx-oyentes || aviso "No he podido aplicar a OpenWebRX+ el parche de oyentes fantasma"
+    # vigía: si se llena de oyentes fantasma, guarda la pila de hilos y reinicia OpenWebRX+
+    install -m 755 "$FILES/bin/bricohams-owrx-vigia" /usr/local/bin/bricohams-owrx-vigia
+    install -m 644 "$FILES/systemd/bricohams-owrx-vigia.service" "$FILES/systemd/bricohams-owrx-vigia.timer" /etc/systemd/system/
+    systemctl daemon-reload
+    systemctl enable --now bricohams-owrx-vigia.timer || aviso "No he podido activar el vigía de oyentes de OpenWebRX+"
     # v5.0 · detector/squelch CTCSS y «Subtono FM» en bookmarks, configurable desde bricohams.env
     if si "${OWRX_CTCSS_ENABLE:-yes}"; then
         # El detector usa numpy/scipy; sin ellos OpenWebRX+ sigue funcionando, pero el squelch no actúa.
