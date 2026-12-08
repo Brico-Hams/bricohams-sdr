@@ -1,9 +1,13 @@
 [Unit]
 Description=BricoHams · mapa y chat APRS desde un iGate LoRa por web (solo recibe, sin RAK4631)
-After=network-online.target mosquitto.service
+After=network-online.target mosquitto.service openwebrx.service
 Wants=network-online.target
+# OpenWebRX+ forgets the APRS map when it restarts; restarting with it resends the iGate's recent stations
+PartOf=openwebrx.service
 
 [Service]
+# give OpenWebRX+ time to subscribe to MQTT before the first (map-only) poll
+ExecStartPre=/bin/sleep 30
 ExecStart=/usr/local/bin/bricohams-rak-aprs igate
 DynamicUser=yes
 LoadCredential=env:/etc/bricohams/bricohams.env
@@ -17,4 +21,4 @@ Restart=on-failure
 RestartSec=10
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target openwebrx.service

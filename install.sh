@@ -1908,7 +1908,8 @@ UNIDAD
     install -m 644 "$FILES/systemd/bricohams-igate-aprs.service" /etc/systemd/system/bricohams-igate-aprs.service
     systemctl daemon-reload
     if [ -n "${IGATE_URL:-}" ]; then
-        systemctl enable bricohams-igate-aprs >/dev/null 2>&1 || true
+        # reenable: also creates the openwebrx.service link on stations installed before it existed
+        systemctl reenable bricohams-igate-aprs >/dev/null 2>&1 || true
         systemctl restart bricohams-igate-aprs || true
         bien "mapa y chat APRS desde el iGate LoRa (IGATE_URL)"
     else
