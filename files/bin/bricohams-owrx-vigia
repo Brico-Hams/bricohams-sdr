@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+# =====================================================================
+#  bricohams-owrx-vigia · recupera OpenWebRX+ cuando se llena de oyentes
+#  fantasma (el contador sube y las conexiones reales no).
+#
+#  Lo lanza un temporizador cada 2 min. Si en dos comprobaciones seguidas
+#  el contador supera en EXCESO o más a las conexiones reales, pide a
+#  OpenWebRX+ la pila de cada hilo (SIGUSR1, solo si cargó el parche que la
+#  atiende; sin él la señal lo cerraría) y lo reinicia. Como mucho un
+#  reinicio cada PAUSA segundos. Si OpenWebRX+ no responde no hace nada:
+#  de eso ya se ocupa systemd.
+#
+#  Uso: bricohams-owrx-vigia            (como root, desde el temporizador)
+#  Variables: VIGIA_EXCESO (5), VIGIA_PAUSA (1800), VIGIA_ESTADO
+# =====================================================================
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+
+PUERTO = 8073
+METRICAS = 'http://127.0.0.1:%d/metrics.json' % PUERTO
+MAIN = '/usr/lib/python3/dist-packages/owrx/__main__.py'
+MARCA = '#@BH-OYENTES@'
+EXCESO = int(os.environ.get('VIGIA_EXCESO', '5'))
+PAUSA = int(os.environ.get('VIGIA_PAUSA', '1800'))
+ESTADO = os.environ.get('VIGIA_ESTADO', '/run/bricohams-owrx-vigia.json')
+
+
+def conexiones(puerto=PUERTO, ficheros=('/proc/net/tcp', '/proc/net/tcp6')):
+    """Established TCP connections whose local port is the OpenWebRX+ one."""
+    n = 0
+    for f in ficheros:
+        try:
+            with open(f) as fh:
+                next(fh)
+                for linea in fh:
+                    c = linea.split()
+                    if c[3] == '01' and int(c[1].rsplit(':', 1)[1], 16) == puerto:
+                        n += 1
+        except OSError:
+            pass
+    return n
+
+
+def decidir(oyentes, reales, estado, ahora):
+    """Returns (action, new state). action: None, 'esperar' or 'reiniciar'."""
+    estado = dict(estado)
+    if oyentes - reales < EXCESO:
+        estado['seguidas'] = 0
+        return None, estado
+    estado['seguidas'] = estado.get('seguidas', 0) + 1
+    if estado['seguidas'] < 2 or ('ultimo' in estado and ahora - estado['ultimo'] < PAUSA):
+        return 'esperar', estado
+    estado.update(seguidas=0, ultimo=ahora)
+    return 'reiniciar', estado
+
+
+def atiende_senal(pid):
+    """True when the running OpenWebRX+ started after __main__.py got the faulthandler line."""
+    try:
+        with open(MAIN, encoding='utf-8') as f:
+            texto = f.read()
+        if 'faulthandler.register(signal.SIGUSR1' not in texto or MARCA not in texto:
+            return False
+        arranque = os.stat('/proc/%d' % pid).st_mtime
+        return arranque > os.stat(MAIN).st_mtime
+    except OSError:
+        return False
+
+
+def main():
+    try:
+        with urllib.request.urlopen(METRICAS, timeout=10) as r:
+            oyentes = int(json.load(r)['openwebrx']['users'])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0
+    reales = conexiones()
+    try:
+        with open(ESTADO) as f:
+            estado = json.load(f)
+    except (OSError, ValueError):
+        estado = {}
+    accion, estado = decidir(oyentes, reales, estado, time.time())
+    with open(ESTADO, 'w') as f:
+        json.dump(estado, f)
+    if accion == 'esperar':
+        print('vigía: %d oyentes y %d conexiones; vuelvo a mirar' % (oyentes, reales), flush=True)
+    if accion != 'reiniciar':
+        return 0
+    pid = int(subprocess.run(['systemctl', 'show', 'openwebrx', '-p', 'MainPID', '--value'],
+                             capture_output=True, text=True).stdout.strip() or 0)
+    if pid and atiende_senal(pid):
+        os.kill(pid, signal.SIGUSR1)
+        time.sleep(3)
+        print('vigía: pila de hilos guardada en el registro de openwebrx', flush=True)
+    else:
+        print('vigía: OpenWebRX+ no cargó el volcado de hilos; reinicio sin él', flush=True)
+    print('vigía: %d oyentes y solo %d conexiones: reinicio OpenWebRX+' % (oyentes, reales), flush=True)
+    return subprocess.run(['systemctl', 'restart', 'openwebrx']).returncode
+
+
+if __name__ == '__main__':
+    sys.exit(main())
