@@ -2,7 +2,7 @@
 
 **BricoHams** · Radioafición · Hazlo tú mismo · <https://bricohams.org>
 
-Autores: Anatol EA5KAO, Diego EA5JEF y Pedro Roca Molina.
+Autores: BricoHams, Diego EA5JEF y Pedro Roca Molina.
 
 ## Logotipo
 

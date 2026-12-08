@@ -90,7 +90,7 @@ fi
 systemctl reload nginx
 systemctl is-active --quiet nginx
 for puerto in 8443 8444; do
-    for intento in {1..10}; do
+    for _ in {1..10}; do
         estado="$(curl --max-time 5 -ksS -o /dev/null -w '%{http_code}' "https://127.0.0.1:$puerto/api/v1/fromradio")"
         [[ "$estado" == 401 ]] && break
         sleep 1

@@ -52,7 +52,7 @@ printf '[web]\nbind_address = 127.0.0.1\n' >"$CONF"
 chmod 644 "$CONF"
 systemctl restart openwebrx
 listo=no
-for i in {1..60}; do
+for _ in {1..60}; do
     if curl --fail --silent --max-time 2 http://127.0.0.1:8073/status.json >/dev/null; then
         listo=yes
         break

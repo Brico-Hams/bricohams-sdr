@@ -33,7 +33,7 @@ assert 'BricoHams' in d['photo_desc'] and 'https://bricohams.org' in d['photo_de
 assert d['photo_desc'].startswith('Receptor SDR multiusuario de N0CALL')
 
 # 2 · the generic text of older kits is upgraded, not kept
-poner(dst, photo_desc='Receptor SDR multiusuario de N0CALL en Lorquí (ES).', photo_title='N0CALL · Receptor SDR')
+poner(dst, photo_desc='Receptor SDR multiusuario de N0CALL en Mi QTH (ES).', photo_title='N0CALL · Receptor SDR')
 assert 'BricoHams' in render(dst)['photo_desc']
 
 # 3 · a text edited in the admin panel survives a new install/update

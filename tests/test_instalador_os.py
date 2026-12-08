@@ -10,7 +10,9 @@ import tempfile
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 S = open(os.path.join(RAIZ, 'install.sh'), encoding='utf-8').read()
 
-assert 'ppa/bookworm' not in S and 'ppa/trixie' not in S, 'repositorio de OpenWebRX+ fijado a una versión'
+# hpsdrconnector solo existe en el repo de Bookworm: es un .deb suelto con SHA256 fijado, no la fuente de apt
+fijadas = [l for l in S.splitlines() if ('ppa/bookworm' in l or 'ppa/trixie' in l) and 'hpsdrconnector_' not in l]
+assert not fijadas, ('repositorio de OpenWebRX+ fijado a una versión', fijadas)
 assert 'https://luarvique.github.io/ppa/$DEB ./' in S
 assert 'Debian_12' not in S and 'Debian_$DEB_NUM' in S, 'repositorio de Meshtastic fijado a Debian 12'
 # v4.2: las rutas comunes a HTTP y HTTPS están en bricohams-sdr-rutas.conf
